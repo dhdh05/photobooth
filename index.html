@@ -21,7 +21,11 @@
   <section data-screen="start">
     <h1 id="start-title">Chụp đi chờ chi!</h1>
     <p class="start-subtitle" id="start-subtitle"></p>
-    <p class="hint">Chụp 9 tấm, mỗi tấm đếm ngược 10 giây. Video lúc chụp, 9 ảnh và ảnh ghép frame sẽ được lưu vào máy bạn.</p>
+    <p class="hint" id="start-hint">Chụp 9 tấm. Video lúc chụp, 9 ảnh và ảnh ghép frame sẽ được lưu vào máy bạn.</p>
+    <div class="countdown-picker">
+      <span>Đếm ngược mỗi tấm</span>
+      <div class="countdown-options" id="countdown-options" role="radiogroup" aria-label="Thời gian đếm ngược"></div>
+    </div>
     <div class="btn-row">
       <button class="btn" data-facing="user">Camera trước</button>
       <button class="btn secondary" data-facing="environment">Camera sau</button>

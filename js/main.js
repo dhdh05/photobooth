@@ -14,7 +14,7 @@ async function runOneSession(config, frames) {
   const camera = await runStart(config);
   let result;
   try {
-    result = await runShooting(camera, config);
+    result = await runShooting(camera, { ...config, countdown_seconds: camera.countdownSeconds ?? config.countdown_seconds });
   } finally {
     stopCamera(camera.stream);
   }
