@@ -1,6 +1,7 @@
 // Màn chụp trên điện thoại: quay video, đếm ngược và chụp đủ số tấm.
 // Nhấn giữ "Giữ để hủy" để bỏ lượt: ảnh và video bị bỏ, quay về màn bắt đầu.
-// Trả về { shots, videoBlob, mirrorVideo } khi xong, hoặc { cancelled: true } khi bị hủy.
+// Trả về { shots, videoBlob, mirrorVideo, timelapse } khi xong, hoặc { cancelled: true } khi bị hủy.
+// timelapse: ảnh lấy thưa để điện thoại tự làm video tua nhanh (chỉ bản cài lên điện thoại, config.client_timelapse).
 
 import { beep } from "/photobooth/shared/js/beep.js";
 import { flash } from "/photobooth/shared/js/flash.js";
@@ -12,6 +13,7 @@ import { grabFrame } from "/photobooth/shared/js/media/capture.js";
 import { watchOrientation } from "/photobooth/shared/js/media/orientation-hint.js";
 import { keepScreenOn } from "/photobooth/shared/js/media/wake-lock.js";
 import { startRecording } from "../recorder.js";
+import { startFrameSampler } from "../timelapse/sampler.js";
 
 const BEEP_FROM_SECOND = 3;
 const CANCEL_HOLD_MS = 1500;
@@ -39,6 +41,13 @@ export async function runShooting({ stream, mirrored }, config) {
   cancel.hidden = false;
   const releaseWakeLock = await keepScreenOn();
   const recording = startRecording(stream);
+  const sampler = config.client_timelapse
+    ? startFrameSampler(video, {
+      aspect: config.capture_aspect,
+      mirror: mirrored && config.mirror_output,
+      durationSeconds: config.shots * (config.countdown_seconds + 2),
+    })
+    : null;
   const shots = [];
   try {
     for (let shot = 1; shot <= config.shots; shot += 1) {
@@ -58,6 +67,7 @@ export async function runShooting({ stream, mirrored }, config) {
   } catch (error) {
     if (!isAbort(error)) throw error;
     await recording?.stop(); // dừng quay, bỏ video
+    await sampler?.stop();
     showToast("Đã hủy lượt chụp");
     return { cancelled: true };
   } finally {
@@ -70,6 +80,6 @@ export async function runShooting({ stream, mirrored }, config) {
   }
 
   status.textContent = "Đang hoàn tất video…";
-  const videoBlob = recording ? await recording.stop() : null;
-  return { shots, videoBlob, mirrorVideo: mirrored && config.mirror_output };
+  const [videoBlob, timelapse] = await Promise.all([recording ? recording.stop() : null, sampler ? sampler.stop() : null]);
+  return { shots, videoBlob, mirrorVideo: mirrored && config.mirror_output, timelapse };
 }
