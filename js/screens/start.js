@@ -4,7 +4,7 @@ import { unlockAudio } from "/photobooth/shared/js/beep.js";
 import { showScreen, waitForClick } from "/photobooth/shared/js/screens.js";
 import { openCamera } from "/photobooth/shared/js/media/camera.js";
 
-const COUNTDOWN_CHOICES = [3, 5, 10, 15];
+const COUNTDOWN_CHOICES = [5, 8, 10];
 const STORAGE_KEY = "photobooth.countdown";
 
 export async function runStart(config) {
