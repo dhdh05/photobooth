@@ -1,0 +1,1 @@
+{"name": "Photobooth", "short_name": "Photobooth", "start_url": "/photobooth/", "scope": "/photobooth/", "display": "standalone", "background_color": "#F6EFE6", "theme_color": "#B3261E", "icons": [{"src": "/photobooth/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/photobooth/icon-512.png", "sizes": "512x512", "type": "image/png"}]}

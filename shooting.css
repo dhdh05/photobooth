@@ -1,0 +1,10 @@
+/* Phần thêm cho màn chụp của khách: nút hủy ở góc trên trái khung hình (đồng hồ ở giữa phía trên). */
+
+.live-wrap .shooting-cancel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 8px 14px 8px 10px;
+  font-size: 14px;
+}

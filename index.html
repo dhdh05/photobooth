@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Photobooth Tết – chụp bằng điện thoại</title>
+  <link rel="stylesheet" href="/photobooth/shared/css/base.css">
+  <link rel="stylesheet" href="/photobooth/guest.css">
+  <link rel="stylesheet" href="/photobooth/shooting.css">
+  <link rel="stylesheet" href="/photobooth/frame.css">
+  <link rel="stylesheet" href="/photobooth/shared/css/hold-button.css">
+  <link rel="stylesheet" href="/photobooth/shared/css/toast.css">
+  <link rel="manifest" href="/photobooth/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/photobooth/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#B3261E">
+  <style>#guest-print { display: none !important; }</style>
+</head>
+<body>
+  <section data-screen="start">
+    <h1 id="start-title">Chụp đi chờ chi!</h1>
+    <p class="start-subtitle" id="start-subtitle"></p>
+    <p class="hint">Chụp 9 tấm, mỗi tấm đếm ngược 10 giây. Video lúc chụp, 9 ảnh và ảnh ghép frame sẽ được lưu vào máy bạn.</p>
+    <div class="btn-row">
+      <button class="btn" data-facing="user">Camera trước</button>
+      <button class="btn secondary" data-facing="environment">Camera sau</button>
+    </div>
+    <p class="error" id="start-error"></p>
+  </section>
+
+  <section data-screen="shooting" hidden>
+    <div class="live-wrap">
+      <video id="guest-video" playsinline muted autoplay></video>
+      <div class="countdown" id="guest-countdown"></div>
+      <button class="hold-button shooting-cancel" id="guest-cancel" type="button" aria-label="Nhấn giữ để hủy lượt chụp" hidden>
+        <span class="hold-ring"></span>
+        <span class="hold-label-idle">Giữ để hủy</span>
+        <span class="hold-label-active">Đang hủy…</span>
+      </button>
+      <p class="rotate-hint" id="guest-rotate-hint" hidden>Xoay ngang điện thoại để vào đúng khung ảnh</p>
+    </div>
+    <p class="status" id="guest-shooting-status"></p>
+    <button class="btn" id="guest-go" hidden>Bắt đầu chụp</button>
+  </section>
+
+  <section data-screen="select" hidden>
+    <h2>Chọn 4 tấm bạn thích</h2>
+    <p class="hint" id="guest-select-count"></p>
+    <div id="guest-select-grid"></div>
+    <button class="btn" id="guest-select-next" disabled>Tiếp tục</button>
+  </section>
+
+  <section data-screen="frame" hidden>
+    <!-- Ảnh xem trước luôn nằm trên cùng, lựa chọn ở dưới: đổi frame/màu là thấy ngay, không phải cuộn -->
+    <div class="gf-stage" id="guest-frame-stage">
+      <img id="guest-frame-preview" alt="Xem trước ảnh ghép">
+    </div>
+    <div class="gf-controls">
+      <div class="gf-tabs" id="guest-frame-tabs"></div>
+      <div class="gf-list" id="guest-frame-list"></div>
+      <div class="gf-film">
+        <div class="gf-film-head">
+          <strong>Màu phim</strong>
+          <label class="gf-date">
+            <input type="checkbox" id="guest-film-date">
+            <span class="gf-switch" aria-hidden="true"></span>
+            Ngày tháng
+          </label>
+        </div>
+        <div class="gf-film-options" id="guest-film-options"></div>
+      </div>
+      <div class="gf-actions">
+        <button class="btn secondary" id="guest-frame-back">Chọn lại ảnh</button>
+        <button class="btn" id="guest-frame-next" disabled>Tiếp tục</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen="save" hidden>
+    <h2>Lưu ảnh về máy</h2>
+    <p class="hint">Chọn định dạng cho ảnh ghép frame. 9 ảnh gốc và video luôn được lưu kèm.</p>
+    <div class="format-picker">
+      <label><input type="radio" name="format" value="jpg" checked> JPG (vào app Ảnh)</label>
+      <label><input type="radio" name="format" value="pdf"> PDF 4×6 inch (vào app Tệp)</label>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="guest-save">Lưu vào máy</button>
+      <button class="btn secondary" id="guest-print">Gửi đi in</button>
+    </div>
+    <p class="status" id="guest-save-status"></p>
+    <div class="fallback-links" id="guest-fallback"></div>
+    <div class="btn-row">
+      <button class="btn secondary" id="guest-restart">Chụp lượt mới</button>
+      <button class="btn secondary" id="guest-finish">Kết thúc ngay</button>
+    </div>
+    <p class="hint" id="guest-exit-label"></p>
+  </section>
+
+  <section data-screen="thanks" hidden>
+    <h1>Cảm ơn bạn!</h1>
+    <p class="hint">Ảnh và video đã nằm trong máy bạn. Chúc mừng năm mới!</p>
+    <button class="btn" id="guest-again">Chụp lượt mới</button>
+  </section>
+
+  <script src="/photobooth/vendor/jspdf.umd.min.js"></script>
+  <script type="module" src="/photobooth/js/main.js"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/photobooth/sw.js");</script>
+</body>
+</html>

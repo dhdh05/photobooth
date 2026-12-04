@@ -1,0 +1,44 @@
+/* Nút nhấn giữ: viền tròn đầy dần theo --hold-progress (0 → 1). */
+
+.hold-button {
+  --hold-progress: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 10px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold-button .hold-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#fff calc(var(--hold-progress) * 360deg), rgba(255, 255, 255, 0.25) 0);
+}
+.hold-button .hold-ring::after {
+  content: "✕";
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+}
+.hold-button .hold-label-active { display: none; }
+.hold-button.holding { background: rgba(179, 38, 30, 0.85); }
+.hold-button.holding .hold-label-idle { display: none; }
+.hold-button.holding .hold-label-active { display: inline; }

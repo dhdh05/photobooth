@@ -1,0 +1,48 @@
+/* Bố cục cho màn hình điện thoại. */
+
+[data-screen] { justify-content: flex-start; padding-top: 32px; }
+
+.live-wrap {
+  position: relative;
+  /* Cầm ngang thì màn hình thấp: khung không được cao quá màn hình */
+  width: min(100%, 640px, calc((100dvh - 140px) * 1.5));
+  aspect-ratio: 3 / 2;  /* JS đặt lại theo khung chuẩn trong cấu hình */
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#guest-video { width: 100%; height: 100%; object-fit: cover; }
+
+.rotate-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#guest-video.mirrored { transform: scaleX(-1); }
+
+.select-grid { gap: 8px; }
+
+.frame-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.frame-chips button {
+  border: 2px solid var(--ink-soft);
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--surface);
+  font-size: 16px;
+}
+.frame-chips button.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+.format-picker { display: flex; flex-direction: column; gap: 12px; font-size: 18px; }
+
+.fallback-links { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.fallback-links a { color: var(--accent); font-weight: 600; }
+
+.start-subtitle { margin: -12px 0 0; font-size: 18px; color: var(--ink-soft); text-align: center; }
