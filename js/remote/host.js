@@ -38,6 +38,10 @@ class RemoteHost {
     sessionStorage.setItem(CODE_KEY, code);
     this.#peer.on("connection", (conn) => this.#accept(conn));
     this.#peer.on("disconnected", () => this.#peer?.reconnect()); // mất mạng thoáng qua: nối lại máy chủ ghép nối
+    // iPhone khóa màn hình / chuyển app sẽ cắt kết nối tới máy chủ: mở lại là nối lại ngay
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && this.#peer?.disconnected) this.#peer.reconnect();
+    });
     return code;
   }
 

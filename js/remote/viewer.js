@@ -6,6 +6,8 @@ import { showScreen, waitForClick } from "/photobooth/shared/js/screens.js";
 import { keepScreenOn } from "/photobooth/shared/js/media/wake-lock.js";
 import { isValidCode, loadPeer, peerIdFor } from "./protocol.js";
 
+const CONNECT_TIMEOUT_MS = 20000;
+
 const PHASE_TEXT = {
   idle: "Máy camera đang chọn ảnh hoặc chưa bật camera…",
   ready: "Máy camera đã sẵn sàng",
@@ -17,6 +19,7 @@ export async function runViewer(initialCode) {
     form: document.getElementById("viewer-form"),
     input: document.getElementById("viewer-code"),
     join: document.getElementById("viewer-join"),
+    progress: document.getElementById("viewer-progress"),
     error: document.getElementById("viewer-error"),
     live: document.getElementById("viewer-live"),
     video: document.getElementById("viewer-video"),
@@ -26,11 +29,15 @@ export async function runViewer(initialCode) {
     cancel: document.getElementById("viewer-cancel"),
   };
   showScreen("viewer");
-  const Peer = await loadPeer();
   let code = isValidCode(initialCode ?? "") ? initialCode : null;
+  if (code) els.input.value = code;
   for (;;) {
     if (!code) code = await askCode(els);
     try {
+      els.form.hidden = false;
+      els.join.disabled = true;
+      els.progress.textContent = "Đang tải…";
+      const Peer = await loadPeer();
       await watch(Peer, code, els);
       return;
     } catch (error) {
@@ -43,8 +50,11 @@ export async function runViewer(initialCode) {
 async function askCode(els) {
   els.form.hidden = false;
   els.live.hidden = true;
+  els.join.disabled = false;
+  els.progress.textContent = "";
   for (;;) {
     await waitForClick(els.join);
+    els.error.textContent = "";
     const code = els.input.value.replace(/\D/g, "");
     if (isValidCode(code)) return code;
     els.error.textContent = "Mã gồm 6 chữ số, xem trên máy đang làm camera";
@@ -53,19 +63,32 @@ async function askCode(els) {
 
 /** Kết nối và xem cho tới khi máy camera đóng phòng (khi đó ném lỗi để hỏi lại mã). */
 function watch(Peer, code, els) {
-  return new Promise((resolve, reject) => {
+  return new Promise((_resolve, reject) => {
     els.error.textContent = "";
-    els.status.textContent = "Đang kết nối…";
+    els.progress.textContent = "Đang kết nối máy chủ ghép nối…";
     const peer = new Peer({ debug: 0 });
     let releaseWake = () => {};
+    let connected = false;
+    let finished = false;
     const fail = (message) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
       releaseWake();
       peer.destroy();
+      els.progress.textContent = "";
       reject(new Error(message));
     };
+    const timer = setTimeout(() => {
+      if (!connected) {
+        fail("Chờ quá lâu mà không nối được. Kiểm tra: máy camera đang mở trang và đã bấm \"Cho máy khác xem\", "
+          + "màn hình máy camera không bị khóa, và hai máy đều có internet. Nếu vẫn không được, thử cho hai máy dùng chung một Wi-Fi hoặc điểm phát.");
+      }
+    }, CONNECT_TIMEOUT_MS);
     peer.on("error", (error) => {
       if (error.type === "peer-unavailable") fail("Không tìm thấy máy camera với mã này. Kiểm tra lại mã hoặc mở lại chế độ xem trên máy camera.");
-      else if (error.type === "network" || error.type === "server-error") fail("Cần có mạng internet để xem từ xa");
+      else if (error.type === "network" || error.type === "server-error" || error.type === "socket-error") fail("Không kết nối được máy chủ ghép nối. Kiểm tra internet của máy này.");
+      else if (error.type === "browser-incompatible") fail("Trình duyệt này chưa hỗ trợ xem từ xa");
       else fail(error.message || "Mất kết nối");
     });
     peer.on("call", (call) => {
@@ -76,8 +99,13 @@ function watch(Peer, code, els) {
       });
     });
     peer.on("open", () => {
+      els.progress.textContent = "Đang tìm máy camera…";
       const conn = peer.connect(peerIdFor(code), { reliable: true });
+      watchIce(conn, els, fail);
       conn.on("open", async () => {
+        connected = true;
+        clearTimeout(timer);
+        els.progress.textContent = "";
         els.form.hidden = true;
         els.live.hidden = false;
         releaseWake = await keepScreenOn();
@@ -85,9 +113,20 @@ function watch(Peer, code, els) {
         els.cancel.onclick = () => conn.send({ type: "cancel" });
       });
       conn.on("data", (message) => onMessage(message, els));
-      conn.on("close", () => fail("Máy camera đã đóng chế độ xem"));
+      conn.on("close", () => fail(connected ? "Máy camera đã đóng chế độ xem" : "Máy camera từ chối kết nối"));
     });
-    void resolve; // phiên xem kéo dài tới khi bị đóng
+  });
+}
+
+/** Báo tiến độ mở đường truyền trực tiếp giữa hai máy; báo lỗi rõ khi mạng chặn. */
+function watchIce(conn, els, fail) {
+  const pc = conn.peerConnection;
+  if (!pc) return;
+  pc.addEventListener("iceconnectionstatechange", () => {
+    if (pc.iceConnectionState === "checking") els.progress.textContent = "Đã thấy máy camera, đang mở đường truyền…";
+    if (pc.iceConnectionState === "failed") {
+      fail("Đã thấy máy camera nhưng mạng chặn đường truyền trực tiếp. Thử cho hai máy dùng chung một Wi-Fi hoặc điểm phát.");
+    }
   });
 }
 
