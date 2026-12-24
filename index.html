@@ -49,6 +49,7 @@
     <p class="status" id="guest-shooting-status"></p>
     <div class="btn-row">
       <button class="btn" id="guest-go" hidden>Bắt đầu chụp</button>
+      <button class="btn shutter" id="guest-shutter" type="button" hidden>Chụp</button>
       <button class="btn secondary" id="remote-share" type="button" hidden>Cho máy khác xem</button>
     </div>
     <div class="remote-panel" id="remote-panel" hidden>
@@ -99,7 +100,7 @@
 
   <section data-screen="save" hidden>
     <h2>Lưu ảnh về máy</h2>
-    <p class="hint">Chọn định dạng cho ảnh ghép frame. 9 ảnh gốc và video luôn được lưu kèm.</p>
+    <p class="hint" id="save-hint">Chọn định dạng cho ảnh ghép frame. 9 ảnh gốc và video luôn được lưu kèm.</p>
     <div class="format-picker">
       <label><input type="radio" name="format" value="jpg" checked> JPG (vào app Ảnh)</label>
       <label><input type="radio" name="format" value="pdf"> PDF 4×6 inch (vào app Tệp)</label>
@@ -121,7 +122,7 @@
     <div class="viewer-form" id="viewer-form" hidden>
       <h1>Xem camera từ xa</h1>
       <p class="hint">Nhập mã 6 số đang hiện trên máy làm camera</p>
-      <input class="viewer-code" id="viewer-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000">
+      <input class="viewer-code" id="viewer-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" pattern="[0-9]*">
       <button class="btn" id="viewer-join" type="button">Xem</button>
       <p class="hint" id="viewer-progress" aria-live="polite"></p>
       <a class="remote-view-link" href="./">Quay lại chụp</a>
@@ -135,10 +136,16 @@
       <div class="btn-row">
         <button class="btn" id="viewer-go" type="button" hidden>Bắt đầu chụp</button>
         <button class="btn secondary" id="viewer-cancel" type="button" hidden>Hủy lượt</button>
+        <button class="btn shutter" id="viewer-shutter" type="button" hidden>Chụp</button>
         <button class="btn secondary" id="viewer-flip" type="button" aria-pressed="false">Lật ngang</button>
+      </div>
+      <div class="viewer-offer" id="viewer-offer" hidden>
+        <p id="viewer-offer-text"></p>
+        <button class="btn" id="viewer-edit" type="button" hidden>Tự chọn ảnh cho mình</button>
       </div>
     </div>
     <p class="error" id="viewer-error"></p>
+    <details class="viewer-diag" hidden><summary>Chi tiết kỹ thuật</summary><pre id="viewer-details"></pre></details>
   </section>
 
   <section data-screen="thanks" hidden>
@@ -149,6 +156,7 @@
 
   <script src="/photobooth/vendor/jspdf.umd.min.js"></script>
   <script type="module" src="/photobooth/js/main.js"></script>
+  <div class="edit-timer" id="edit-timer" hidden></div>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/photobooth/sw.js");</script>
 </body>
 </html>

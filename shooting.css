@@ -8,3 +8,6 @@
   padding: 8px 14px 8px 10px;
   font-size: 14px;
 }
+
+/* Chụp tay: nút Chụp to, dễ bấm */
+.btn.shutter { min-width: 160px; font-size: 22px; }

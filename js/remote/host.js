@@ -12,12 +12,10 @@ class RemoteHost {
   #code = null;
   #viewers = new Map(); // peerId của máy xem → { conn, call }
   #stream = null;
-  #state = { type: "state", phase: "idle", text: "", mirrored: false };
+  #state = { type: "state", phase: "idle", text: "", mirrored: false, manual: false };
   #commandHandler = null;
   #listeners = new Set();
 
-  get active() { return this.#peer !== null; }
-  get code() { return this.#code; }
   get viewerCount() { return this.#viewers.size; }
 
   /** Mở phòng, trả về mã. Gọi lại khi đã mở thì trả mã cũ. */
@@ -51,9 +49,30 @@ class RemoteHost {
     for (const [peerId, viewer] of this.#viewers) this.#callViewer(peerId, viewer);
   }
 
-  setState(phase, text = "", mirrored = this.#state.mirrored) {
-    this.#state = { type: "state", phase, text, mirrored };
+  /** phase: idle | ready | shooting. mirrored: máy xem có lật hình không. manual: chụp tay (máy xem có nút Chụp). */
+  setState(phase, text = "", { mirrored = this.#state.mirrored, manual = false } = {}) {
+    this.#state = { type: "state", phase, text, mirrored, manual };
     this.#broadcast(this.#state);
+  }
+
+  /**
+   * Gửi bộ ảnh vừa chụp cho mọi máy đang xem để họ tự chọn ảnh, frame, film riêng.
+   * Chạy nền, không bắt máy camera chờ. Thư viện tự chia nhỏ ảnh lớn khi gửi.
+   */
+  async offerShots(shots) {
+    const targets = [...this.#viewers.values()].map(({ conn }) => conn).filter((conn) => conn.open);
+    if (!targets.length) return;
+    const batch = `${Date.now()}`;
+    const buffers = await Promise.all(shots.map((blob) => blob.arrayBuffer()));
+    for (const conn of targets) {
+      try {
+        conn.send({ type: "shots-begin", batch, count: buffers.length });
+        buffers.forEach((data, index) => conn.send({ type: "shot", batch, index, data }));
+        conn.send({ type: "shots-end", batch });
+      } catch {
+        /* máy xem vừa rớt: bỏ qua máy đó */
+      }
+    }
   }
 
   countdown(value) { this.#broadcast({ type: "countdown", value }); }

@@ -4,7 +4,8 @@ import { unlockAudio } from "/photobooth/shared/js/beep.js";
 import { showScreen, waitForClick } from "/photobooth/shared/js/screens.js";
 import { openCamera } from "/photobooth/shared/js/media/camera.js";
 
-const COUNTDOWN_CHOICES = [5, 8, 10];
+const MANUAL = 0; // chụp tay: không đếm ngược, bấm nút Chụp cho từng tấm
+const COUNTDOWN_CHOICES = [MANUAL, 5, 8, 10];
 const STORAGE_KEY = "photobooth.countdown";
 
 export async function runStart(config) {
@@ -49,17 +50,21 @@ function renderCountdownPicker(config) {
       b.classList.toggle("active", active);
       b.setAttribute("aria-checked", String(active));
     });
+    const saved = `Video lúc chụp, ${shots} ảnh và ảnh ghép frame sẽ được lưu vào máy bạn.`;
+    if (state.value === MANUAL) {
+      hint.textContent = `Chụp ${shots} tấm, mỗi tấm bấm nút Chụp (trên máy này hoặc máy đang xem camera). ${saved}`;
+      return;
+    }
     const total = shots * (state.value + 2); // +2 giây mỗi tấm cho lúc chụp và xem lại
     const duration = total < 60 ? `${total} giây` : `${Math.round(total / 6) / 10} phút`;
-    hint.textContent = `Chụp ${shots} tấm, cả lượt khoảng ${duration}. ` +
-      `Video lúc chụp, ${shots} ảnh và ảnh ghép frame sẽ được lưu vào máy bạn.`;
+    hint.textContent = `Chụp ${shots} tấm, cả lượt khoảng ${duration}. ${saved}`;
   };
   container.replaceChildren(...choices.map((seconds) => {
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("role", "radio");
     button.dataset.seconds = String(seconds);
-    button.textContent = `${seconds} giây`;
+    button.textContent = seconds === MANUAL ? "Chụp tay" : `${seconds} giây`;
     button.addEventListener("click", () => {
       state.value = seconds;
       try { localStorage.setItem(STORAGE_KEY, String(seconds)); } catch { /* chế độ riêng tư: bỏ qua */ }
@@ -73,7 +78,9 @@ function renderCountdownPicker(config) {
 
 function remembered() {
   try {
-    const value = Number(localStorage.getItem(STORAGE_KEY));
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null || raw === "") return null; // Number(null) = 0 sẽ nhầm thành chụp tay
+    const value = Number(raw);
     return COUNTDOWN_CHOICES.includes(value) ? value : null;
   } catch {
     return null;
