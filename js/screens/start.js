@@ -25,7 +25,10 @@ export async function runStart(config) {
     const facing = clicked.dataset.facing;
     try {
       const stream = await openCamera(facing);
-      return { stream, mirrored: facing === "user", countdownSeconds: countdown.value };
+      // Hỏi lại camera thật sự được mở (có máy bỏ qua yêu cầu camera sau), không tin vào nút đã bấm.
+      const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+      const mirrored = actual ? actual === "user" : facing === "user";
+      return { stream, mirrored, countdownSeconds: countdown.value };
     } catch (err) {
       error.textContent = err.name === "NotAllowedError" ? "Bạn chưa cho phép dùng camera" : err.message;
     }

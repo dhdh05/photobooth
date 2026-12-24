@@ -7,6 +7,8 @@ import { keepScreenOn } from "/photobooth/shared/js/media/wake-lock.js";
 import { isValidCode, loadPeer, peerIdFor } from "./protocol.js";
 
 const CONNECT_TIMEOUT_MS = 20000;
+const FLIP_KEY = "photobooth.viewer-flip"; // người xem tự lật thêm, nhớ trên máy này
+let cameraMirrored = false;
 
 const PHASE_TEXT = {
   idle: "Máy camera đang chọn ảnh hoặc chưa bật camera…",
@@ -27,7 +29,12 @@ export async function runViewer(initialCode) {
     status: document.getElementById("viewer-status"),
     go: document.getElementById("viewer-go"),
     cancel: document.getElementById("viewer-cancel"),
+    flip: document.getElementById("viewer-flip"),
   };
+  els.flip.addEventListener("click", () => {
+    try { localStorage.setItem(FLIP_KEY, userFlip() ? "0" : "1"); } catch { /* trình duyệt chặn lưu: chỉ lật trong lần này */ }
+    applyMirror(els);
+  });
   showScreen("viewer");
   let code = isValidCode(initialCode ?? "") ? initialCode : null;
   if (code) els.input.value = code;
@@ -133,7 +140,8 @@ function watchIce(conn, els, fail) {
 function onMessage(message, els) {
   if (message.type === "state") {
     els.status.textContent = message.text || PHASE_TEXT[message.phase] || "";
-    els.video.classList.toggle("mirrored", Boolean(message.mirrored));
+    cameraMirrored = Boolean(message.mirrored);
+    applyMirror(els);
     els.go.hidden = message.phase !== "ready";
     els.cancel.hidden = message.phase !== "shooting";
     if (message.phase === "idle") els.video.srcObject = null;
@@ -143,4 +151,14 @@ function onMessage(message, els) {
   } else if (message.type === "flash") {
     flash();
   }
+}
+
+function userFlip() {
+  try { return localStorage.getItem(FLIP_KEY) === "1"; } catch { return false; }
+}
+
+/** Lật = lật của máy camera, đảo thêm một lần nếu người xem bấm "Lật ngang". */
+function applyMirror(els) {
+  els.video.classList.toggle("mirrored", cameraMirrored !== userFlip());
+  els.flip.setAttribute("aria-pressed", String(userFlip()));
 }

@@ -37,7 +37,8 @@ export async function runShooting({ stream, mirrored }, config) {
   status.textContent = `Sẵn sàng chụp ${config.shots} tấm`;
   setupSharePanel(Boolean(config.remote_view));
   remoteHost.setStream(stream);
-  remoteHost.setState("ready", status.textContent, mirrored);
+  // Máy xem thấy đúng như ảnh sẽ ra: chỉ lật khi ảnh cuối cũng lật (camera trước + mirror_output).
+  remoteHost.setState("ready", status.textContent, mirrored && Boolean(config.mirror_output));
   const aborter = new AbortController();
   const stopRemote = remoteHost.onCommand((command) => {
     if (command === "go" && !go.hidden) go.click();
