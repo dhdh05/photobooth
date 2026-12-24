@@ -9,6 +9,7 @@ import { runSelect } from "./screens/select.js";
 import { runShooting } from "./screens/shooting.js";
 import { runThanks } from "./screens/thanks.js";
 import { runStart } from "./screens/start.js";
+import { runViewer } from "./remote/viewer.js";
 
 async function runOneSession(config, frames) {
   const camera = await runStart(config);
@@ -38,6 +39,8 @@ async function runOneSession(config, frames) {
 }
 
 async function main() {
+  const viewCode = new URLSearchParams(location.search).get("view");
+  if (viewCode !== null) return runViewer(viewCode); // máy xem camera từ xa (link trong mã QR)
   const [config, frames] = await Promise.all([guestApi.config(), guestApi.frames()]);
   for (;;) await runOneSession(config, frames);
 }

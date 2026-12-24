@@ -13,6 +13,7 @@ export async function runStart(config) {
     document.getElementById("start-title").textContent = config.branding.title;
     document.getElementById("start-subtitle").textContent = config.branding.subtitle;
   }
+  document.getElementById("remote-view-link").hidden = !config?.remote_view; // bản cài lên điện thoại: xem cam máy khác
   const countdown = renderCountdownPicker(config);
   const buttons = [...document.querySelectorAll("[data-screen='start'] [data-facing]")];
   const error = document.getElementById("start-error");

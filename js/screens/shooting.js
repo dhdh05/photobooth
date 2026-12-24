@@ -1,6 +1,7 @@
 // Màn chụp trên điện thoại: quay video, đếm ngược và chụp đủ số tấm.
 // Nhấn giữ "Giữ để hủy" để bỏ lượt: ảnh và video bị bỏ, quay về màn bắt đầu.
 // Trả về { shots, videoBlob, mirrorVideo, timelapse } khi xong, hoặc { cancelled: true } khi bị hủy.
+// Nếu đã bật "Cho máy khác xem", hình và số đếm ngược được gửi sang máy xem; máy xem có thể bấm bắt đầu hoặc hủy.
 // timelapse: ảnh lấy thưa để điện thoại tự làm video tua nhanh (chỉ bản cài lên điện thoại, config.client_timelapse).
 
 import { beep } from "/photobooth/shared/js/beep.js";
@@ -14,6 +15,8 @@ import { watchOrientation } from "/photobooth/shared/js/media/orientation-hint.j
 import { keepScreenOn } from "/photobooth/shared/js/media/wake-lock.js";
 import { startRecording } from "../recorder.js";
 import { startFrameSampler } from "../timelapse/sampler.js";
+import { remoteHost } from "../remote/host.js";
+import { hideSharePanel, setupSharePanel } from "../remote/share-panel.js";
 
 const BEEP_FROM_SECOND = 3;
 const CANCEL_HOLD_MS = 1500;
@@ -32,11 +35,19 @@ export async function runShooting({ stream, mirrored }, config) {
   video.classList.toggle("mirrored", mirrored);
   showScreen("shooting");
   status.textContent = `Sẵn sàng chụp ${config.shots} tấm`;
+  setupSharePanel(Boolean(config.remote_view));
+  remoteHost.setStream(stream);
+  remoteHost.setState("ready", status.textContent, mirrored);
+  const aborter = new AbortController();
+  const stopRemote = remoteHost.onCommand((command) => {
+    if (command === "go" && !go.hidden) go.click();
+    if (command === "cancel") aborter.abort();
+  });
   go.hidden = false;
   await waitForClick(go);
   go.hidden = true;
+  hideSharePanel();
 
-  const aborter = new AbortController();
   const stopHold = holdToConfirm(cancel, CANCEL_HOLD_MS, () => aborter.abort());
   cancel.hidden = false;
   const releaseWakeLock = await keepScreenOn();
@@ -52,13 +63,17 @@ export async function runShooting({ stream, mirrored }, config) {
   try {
     for (let shot = 1; shot <= config.shots; shot += 1) {
       status.textContent = `Tấm ${shot}/${config.shots}`;
+      remoteHost.setState("shooting", status.textContent);
       await countdown(config.countdown_seconds, (remaining) => {
         countdownEl.textContent = String(remaining);
+        remoteHost.countdown(remaining);
         countdownEl.classList.toggle("final", remaining <= BEEP_FROM_SECOND);
         if (remaining <= BEEP_FROM_SECOND) beep();
       }, aborter.signal);
       countdownEl.textContent = "";
       countdownEl.classList.remove("final");
+      remoteHost.countdown(0);
+      remoteHost.flash();
       flash();
       const frame = await grabFrame(video, { aspect: config.capture_aspect, mirror: mirrored && config.mirror_output });
       if (aborter.signal.aborted) throw abortError(); // hủy đúng lúc đang chụp: bỏ luôn tấm này
@@ -71,6 +86,10 @@ export async function runShooting({ stream, mirrored }, config) {
     showToast("Đã hủy lượt chụp");
     return { cancelled: true };
   } finally {
+    stopRemote();
+    remoteHost.countdown(0);
+    remoteHost.setStream(null);
+    remoteHost.setState("idle");
     stopHold();
     cancel.hidden = true;
     countdownEl.textContent = "";

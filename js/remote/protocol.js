@@ -1,0 +1,39 @@
+// Quy ước chung giữa máy làm camera và máy xem: mã phiên, tên peer, các loại tin nhắn.
+//
+// Máy camera → máy xem:  { type: "state", phase, text, mirrored }   phase: "idle" | "ready" | "shooting"
+//                        { type: "countdown", value }               value = 0 là xóa số
+//                        { type: "flash" }
+// Máy xem → máy camera:  { type: "go" }      bấm "Bắt đầu chụp" từ xa
+//                        { type: "cancel" }  hủy lượt đang chụp
+
+import { loadScript } from "/photobooth/shared/js/load-script.js";
+
+const PEER_PREFIX = "dhdh-photobooth-";
+export const CODE_LENGTH = 6;
+
+export function newCode() {
+  const digits = crypto.getRandomValues(new Uint32Array(1))[0] % 10 ** CODE_LENGTH;
+  return String(digits).padStart(CODE_LENGTH, "0");
+}
+
+export function isValidCode(code) {
+  return new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code);
+}
+
+export function peerIdFor(code) {
+  return PEER_PREFIX + code;
+}
+
+/** Link mở thẳng chế độ xem (mã QR trỏ vào đây). */
+export function viewerUrl(code) {
+  const url = new URL(location.href);
+  url.search = `?view=${code}`;
+  url.hash = "";
+  return url.href;
+}
+
+/** Thư viện PeerJS (WebRTC + máy chủ ghép nối công cộng). */
+export async function loadPeer() {
+  await loadScript("/photobooth/vendor/peerjs.min.js");
+  return window.peerjs.Peer;
+}

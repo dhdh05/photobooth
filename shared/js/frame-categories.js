@@ -3,6 +3,7 @@
 const KNOWN = [
   { key: "christmas", label: "Giáng sinh" },
   { key: "tet", label: "Tết" },
+  { key: "vietnam", label: "Việt Nam" },
   { key: "cartoon", label: "Cartoon" },
   { key: "space", label: "Vũ trụ" },
   { key: "pets", label: "Thú cưng" },
