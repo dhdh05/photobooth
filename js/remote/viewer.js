@@ -8,12 +8,17 @@ import { createCodeForm } from "./code-form.js";
 import { createLiveView } from "./live-view.js";
 import { isValidCode } from "./protocol.js";
 import { createShotOffer } from "./shot-offer.js";
+import { createAngleCamera } from "./angle-camera.js";
 
 export async function runViewer(initialCode) {
   const form = createCodeForm();
   const live = createLiveView();
   const offer = createShotOffer();
-  const onMessage = (message) => offer.handle(message) || live.handle(message);
+  const angle = createAngleCamera();
+  const onMessage = (message) => {
+    if (message.type === "state") angle.setAvailable(Boolean(message.multiAngle));
+    return offer.handle(message) || angle.handle(message) || live.handle(message);
+  };
   showScreen("viewer");
 
   let code = isValidCode(initialCode ?? "") ? initialCode : null;
@@ -25,9 +30,11 @@ export async function runViewer(initialCode) {
       history.replaceState(null, "", `?view=${code}`); // tải lại trang (hết giờ tự làm ảnh) thì vào lại đúng phòng
       form.hide();
       live.show(link.send);
+      angle.setSend(link.send);
       const releaseWake = await keepScreenOn();
       const reason = await link.closed;
       releaseWake();
+      angle.stop();
       live.hide();
       form.fail(reason);
       code = null;

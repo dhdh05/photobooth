@@ -1,6 +1,8 @@
 // Ghép ảnh vào frame bằng canvas, ngay trên điện thoại khách.
 // Thuật toán giống hệt backend/photobooth/imaging/*.py để ảnh ra giống nhau.
 
+import { drawFortune } from "./extras/fortune-ribbon.js";
+
 const CUT_MARK_LENGTH = 20;
 const CUT_MARK_COLOR = "#9A9A9A";
 
@@ -26,8 +28,12 @@ export function loadImage(src) {
   });
 }
 
-/** Trả về canvas kích thước tờ (vd 1200×1800) đã ghép xong. */
-export function composeSheet(spec, photos, decorImage) {
+/**
+ * Trả về canvas kích thước tờ (vd 1200×1800) đã ghép xong.
+ * fortunes: câu chúc cho từng bản dải (Tính năng thêm); thiếu thì lặp lại, rỗng thì không vẽ.
+ * Gọi loadFortuneFont() trước để chữ đúng font.
+ */
+export function composeSheet(spec, photos, decorImage, { fortunes = [] } = {}) {
   const strip = composeStrip(spec, photos, decorImage);
   const [sheetW, sheetH] = spec.sheet;
   const [stripW] = spec.strip;
@@ -37,7 +43,7 @@ export function composeSheet(spec, photos, decorImage) {
   ctx.fillStyle = spec.background;
   ctx.fillRect(0, 0, sheetW, sheetH);
   for (let copy = 0; copy < spec.copies; copy += 1) {
-    ctx.drawImage(strip, copy * stripW, 0);
+    ctx.drawImage(fortunes.length ? withFortune(strip, fortunes[copy % fortunes.length]) : strip, copy * stripW, 0);
   }
   if (spec.cut_marks && spec.copies > 1) drawCutMarks(ctx, stripW, spec.copies, sheetH);
   return sheet;
@@ -61,6 +67,14 @@ function composeStrip(spec, photos, decorImage) {
   });
   if (decorImage) ctx.drawImage(decorImage, 0, 0, stripW, stripH);
   return canvas;
+}
+
+function withFortune(strip, fortune) {
+  const copy = createCanvas(strip.width, strip.height);
+  const ctx = copy.getContext("2d");
+  ctx.drawImage(strip, 0, 0);
+  drawFortune(ctx, strip.width, strip.height, fortune);
+  return copy;
 }
 
 function drawCutMarks(ctx, stripW, copies, height) {

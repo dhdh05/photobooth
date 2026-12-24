@@ -16,6 +16,7 @@ export function createLiveView() {
   const video = el("viewer-video");
   const count = el("viewer-countdown");
   const status = el("viewer-status");
+  const prompt = el("viewer-prompt");
   const buttons = { go: el("viewer-go"), shutter: el("viewer-shutter"), cancel: el("viewer-cancel") };
   const flip = el("viewer-flip");
   let cameraMirrored = false;
@@ -53,6 +54,8 @@ export function createLiveView() {
           buttons.go.hidden = message.phase !== "ready";
           buttons.cancel.hidden = message.phase !== "shooting";
           buttons.shutter.hidden = !(message.phase === "shooting" && message.manual);
+          prompt.textContent = message.prompt ?? "";
+          prompt.hidden = !message.prompt;
           if (message.phase === "idle") video.srcObject = null;
           return true;
         case "countdown":

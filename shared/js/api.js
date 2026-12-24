@@ -29,3 +29,13 @@ export async function postFile(url, fieldName, blob, filename) {
   form.append(fieldName, blob, filename);
   return handle(await fetch(url, { method: "POST", body: form }));
 }
+
+export async function putJSON(url, data = {}) {
+  return handle(
+    await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+}

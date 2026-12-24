@@ -87,3 +87,7 @@
   .gf-stage { flex: 1 1 50%; }
   .gf-controls { flex: 1 1 50%; justify-content: center; overflow-y: auto; }
 }
+
+/* Thay nền: nút có ảnh nhỏ của nền */
+.gf-bg-options button { display: inline-flex; align-items: center; gap: 6px; }
+.gf-bg-options img { width: 30px; height: 20px; border-radius: 4px; object-fit: cover; }

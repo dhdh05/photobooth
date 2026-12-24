@@ -1,0 +1,38 @@
+[
+  {
+    "key": "lanterns",
+    "label": "Phố đèn lồng",
+    "image": "lanterns.jpg",
+    "thumb": "lanterns_thumb.jpg"
+  },
+  {
+    "key": "terraces",
+    "label": "Ruộng bậc thang",
+    "image": "terraces.jpg",
+    "thumb": "terraces_thumb.jpg"
+  },
+  {
+    "key": "space",
+    "label": "Vũ trụ",
+    "image": "space.jpg",
+    "thumb": "space_thumb.jpg"
+  },
+  {
+    "key": "sea",
+    "label": "Biển xanh",
+    "image": "sea.jpg",
+    "thumb": "sea_thumb.jpg"
+  },
+  {
+    "key": "blossoms",
+    "label": "Hoa đào",
+    "image": "blossoms.jpg",
+    "thumb": "blossoms_thumb.jpg"
+  },
+  {
+    "key": "studio",
+    "label": "Studio",
+    "image": "studio.jpg",
+    "thumb": "studio_thumb.jpg"
+  }
+]

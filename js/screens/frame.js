@@ -1,16 +1,25 @@
 // Màn chọn frame trên điện thoại: ghép ngay bằng canvas, không gửi ảnh lên máy chủ.
 // Ảnh xem trước ở trên; frame (theo nhóm), màu phim, ngày tháng ở dưới. Đổi gì là ghép lại ngay.
 // Bấm Tiếp tục: nếu có màu phim/ngày tháng thì áp luôn cho 9 ảnh lẻ.
+// Bật "Câu chúc" trong Tính năng thêm: mỗi bản dải có một câu chúc, giữ nguyên trong cả lượt.
+// Bật "Thay nền": thêm hàng Nền; chọn nền là thay cho cả ảnh ghép lẫn 9 ảnh lẻ.
 // Trả về "back" hoặc { sheetBlob, shots (Blob[] đã áp màu, hoặc null nếu giữ nguyên), film }.
 
 import { applyFilm, loadFilm } from "/photobooth/shared/js/film/apply-film.js";
 import { framePreviewUrl, groupFrames } from "/photobooth/shared/js/frame-categories.js";
 import { canvasToJpeg, composeSheet, loadImage } from "/photobooth/shared/js/frame-composer.js";
 import { showScreen, waitForClick } from "/photobooth/shared/js/screens.js";
+import { loadFortuneFont } from "/photobooth/shared/js/extras/fortune-ribbon.js";
+import { pickFortunes } from "/photobooth/shared/js/extras/occasions.js";
+import { localExtrasStore } from "/photobooth/shared/js/extras/store.js";
+import { showToast } from "/photobooth/shared/js/toast.js";
+import { backgroundChoices, preloadSegmenter, replaceBackground } from "/photobooth/shared/js/vision/background.js";
 
 // Ô ảnh trên tờ in chỉ ~520 px: thu nhỏ trước khi áp màu cho nhanh trên điện thoại
 const SLOT_WORK_SIZE = 1200;
-const remembered = { key: null, film: "none", dateStamp: false };
+const MAX_COPIES = 4;
+const NO_BACKGROUND = "none";
+const remembered = { key: null, film: "none", dateStamp: false, fortunes: null, background: NO_BACKGROUND };
 
 export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessionKey = null) {
   const ui = {
@@ -22,8 +31,18 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     date: document.getElementById("guest-film-date"),
     next: document.getElementById("guest-frame-next"),
     back: document.getElementById("guest-frame-back"),
+    bgRow: document.getElementById("guest-bg-row"),
+    bgs: document.getElementById("guest-bg-options"),
   };
-  if (remembered.key !== sessionKey) Object.assign(remembered, { key: sessionKey, film: "none", dateStamp: false });
+  if (remembered.key !== sessionKey) {
+    Object.assign(remembered, { key: sessionKey, film: "none", dateStamp: false, fortunes: null, background: NO_BACKGROUND });
+  }
+  const extras = await localExtrasStore.load();
+  if (extras.fortune) {
+    remembered.fortunes ??= pickFortunes(extras.occasion, MAX_COPIES); // quay lại chọn ảnh vẫn giữ câu cũ
+    await loadFortuneFont();
+  }
+  const fortunes = extras.fortune ? remembered.fortunes : [];
   const photos = await Promise.all(picks.map((index) => loadImage(shotUrls[index - 1])));
   const groups = groupFrames(frames);
   const decors = new Map();
@@ -35,12 +54,13 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     ui.next.disabled = true;
     ui.stage.classList.add("loading");
     try {
-      const [decor, film] = await Promise.all([decorOf(state.frame), filmOf(remembered.film)]);
+      const [decor, film, sources] = await Promise.all([decorOf(state.frame), filmOf(remembered.film), withBackground(photos)]);
+      if (request !== state.request) return;
       const stamp = remembered.dateStamp ? new Date() : null;
-      const filtered = photos.map((photo, i) => (film || stamp
+      const filtered = sources.map((photo, i) => (film || stamp
         ? applyFilm(photo, film, { seed: picks[i], stamp, maxSize: SLOT_WORK_SIZE })
         : photo));
-      const blob = await canvasToJpeg(composeSheet(state.frame, filtered, decor));
+      const blob = await canvasToJpeg(composeSheet(state.frame, filtered, decor, { fortunes }));
       if (request !== state.request) return;
       if (ui.preview.src) URL.revokeObjectURL(ui.preview.src);
       ui.preview.src = URL.createObjectURL(blob);
@@ -48,6 +68,19 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
       ui.next.disabled = false;
     } finally {
       if (request === state.request) ui.stage.classList.remove("loading");
+    }
+  }
+
+  /** Ảnh đã thay nền (nếu có chọn nền); lỗi thì báo và quay về nền gốc. */
+  async function withBackground(images) {
+    if (remembered.background === NO_BACKGROUND) return images;
+    try {
+      return await Promise.all(images.map((image) => replaceBackground(image, remembered.background)));
+    } catch (error) {
+      showToast(error.message, 5000);
+      remembered.background = NO_BACKGROUND;
+      markActive(ui.bgs, (el) => el.dataset.key === NO_BACKGROUND);
+      return images;
     }
   }
 
@@ -72,6 +105,11 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
   ui.tabs.replaceChildren(...groups.map((group) => tabButton(group, openGroup)));
   ui.tabs.hidden = groups.length < 2;
   const stopFilm = wireFilm(ui, filmPresets, render);
+  ui.bgRow.hidden = !extras.background;
+  if (extras.background) {
+    preloadSegmenter().catch(() => {}); // tải sẵn mô hình trong lúc khách xem frame
+    await wireBackgrounds(ui, render);
+  }
   ui.preview.removeAttribute("src");
   showScreen("frame");
   if (groups.length) {
@@ -83,7 +121,7 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     for (;;) {
       const clicked = await waitForClick(ui.next, ui.back);
       if (clicked === ui.back) return "back";
-      const shots = await filmShots(shotUrls, ui.next);
+      const shots = await finishShots(shotUrls, ui.next);
       return { sheetBlob: state.sheetBlob, shots, film: remembered.film };
     }
   } finally {
@@ -91,9 +129,10 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
   }
 }
 
-/** Áp màu phim/ngày tháng cho cả 9 ảnh lẻ (bản đầy đủ), hiện tiến độ trên nút. */
-async function filmShots(shotUrls, button) {
-  if (remembered.film === "none" && !remembered.dateStamp) return null;
+/** Áp nền/màu phim/ngày tháng cho cả 9 ảnh lẻ (bản đầy đủ), hiện tiến độ trên nút. */
+async function finishShots(shotUrls, button) {
+  const background = remembered.background !== NO_BACKGROUND;
+  if (remembered.film === "none" && !remembered.dateStamp && !background) return null;
   const film = await filmOf(remembered.film);
   const stamp = remembered.dateStamp ? new Date() : null;
   const label = button.textContent;
@@ -101,9 +140,11 @@ async function filmShots(shotUrls, button) {
   try {
     const blobs = [];
     for (const [i, url] of shotUrls.entries()) {
-      button.textContent = `Đang thêm màu ${i + 1}/${shotUrls.length}…`;
+      button.textContent = `Đang hoàn thiện ảnh ${i + 1}/${shotUrls.length}…`;
       await new Promise((resolve) => setTimeout(resolve, 0)); // cho màn hình kịp vẽ lại chữ trên nút
-      blobs.push(await canvasToJpeg(applyFilm(await loadImage(url), film, { seed: i + 1, stamp })));
+      let image = await loadImage(url);
+      if (background) image = await replaceBackground(image, remembered.background).catch(() => image);
+      blobs.push(await canvasToJpeg(film || stamp ? applyFilm(image, film, { seed: i + 1, stamp }) : image));
     }
     return blobs;
   } finally {
@@ -138,6 +179,31 @@ function wireFilm(ui, presets, onChange) {
   };
   ui.date.addEventListener("change", onDate);
   return () => ui.date.removeEventListener("change", onDate);
+}
+
+async function wireBackgrounds(ui, onChange) {
+  let choices = [];
+  try { choices = await backgroundChoices(); } catch { /* không tải được danh sách nền: chỉ còn Gốc */ }
+  const items = [{ key: NO_BACKGROUND, label: "Gốc", thumb: null }, ...choices];
+  ui.bgs.replaceChildren(...items.map((item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.key = item.key;
+    if (item.thumb) {
+      const thumb = document.createElement("img");
+      thumb.src = item.thumb;
+      thumb.alt = "";
+      button.appendChild(thumb);
+    }
+    button.append(item.label);
+    button.addEventListener("click", () => {
+      remembered.background = item.key;
+      markActive(ui.bgs, (el) => el.dataset.key === item.key);
+      onChange();
+    });
+    return button;
+  }));
+  markActive(ui.bgs, (el) => el.dataset.key === remembered.background);
 }
 
 function tabButton(group, onOpen) {

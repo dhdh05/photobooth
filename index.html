@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="remote.css">
   <link rel="stylesheet" href="/photobooth/shared/css/hold-button.css">
   <link rel="stylesheet" href="/photobooth/shared/css/toast.css">
+  <link rel="stylesheet" href="/photobooth/shared/css/modal.css">
+  <link rel="stylesheet" href="/photobooth/shared/css/extras.css">
   <link rel="manifest" href="/photobooth/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/photobooth/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,11 +35,15 @@
     </div>
     <p class="error" id="start-error"></p>
     <a class="remote-view-link" id="remote-view-link" href="?view" hidden>Xem camera của máy khác</a>
+    <button class="extras-button" id="guest-extras" type="button">Tính năng thêm</button>
   </section>
 
   <section data-screen="shooting" hidden>
     <div class="live-wrap">
       <video id="guest-video" playsinline muted autoplay></video>
+      <canvas class="sticker-overlay" id="guest-sticker-overlay"></canvas>
+      <div class="pose-prompt" id="guest-pose-prompt" hidden></div>
+      <div class="gesture-hint" id="guest-gesture-hint" hidden>Giơ tay chữ V hoặc ngón cái để chụp</div>
       <div class="countdown" id="guest-countdown"></div>
       <button class="hold-button shooting-cancel" id="guest-cancel" type="button" aria-label="Nhấn giữ để hủy lượt chụp" hidden>
         <span class="hold-ring"></span>
@@ -47,6 +53,7 @@
       <p class="rotate-hint" id="guest-rotate-hint" hidden>Xoay ngang điện thoại để vào đúng khung ảnh</p>
     </div>
     <p class="status" id="guest-shooting-status"></p>
+    <div class="sticker-picker" id="guest-sticker-picker" role="group" aria-label="Sticker" hidden></div>
     <div class="btn-row">
       <button class="btn" id="guest-go" hidden>Bắt đầu chụp</button>
       <button class="btn shutter" id="guest-shutter" type="button" hidden>Chụp</button>
@@ -91,6 +98,10 @@
         </div>
         <div class="gf-film-options" id="guest-film-options"></div>
       </div>
+      <div class="gf-film" id="guest-bg-row" hidden>
+        <div class="gf-film-head"><strong>Nền</strong></div>
+        <div class="gf-film-options gf-bg-options" id="guest-bg-options"></div>
+      </div>
       <div class="gf-actions">
         <button class="btn secondary" id="guest-frame-back">Chọn lại ảnh</button>
         <button class="btn" id="guest-frame-next" disabled>Tiếp tục</button>
@@ -130,6 +141,8 @@
     <div class="viewer-live" id="viewer-live" hidden>
       <div class="viewer-stage">
         <video id="viewer-video" playsinline muted autoplay></video>
+        <div class="pose-prompt" id="viewer-prompt" hidden></div>
+        <video class="angle-preview" id="viewer-angle-preview" playsinline muted hidden></video>
         <div class="countdown" id="viewer-countdown"></div>
       </div>
       <p class="status" id="viewer-status"></p>
@@ -138,6 +151,7 @@
         <button class="btn secondary" id="viewer-cancel" type="button" hidden>Hủy lượt</button>
         <button class="btn shutter" id="viewer-shutter" type="button" hidden>Chụp</button>
         <button class="btn secondary" id="viewer-flip" type="button" aria-pressed="false">Lật ngang</button>
+        <button class="btn secondary" id="viewer-angle" type="button" aria-pressed="false" hidden>Làm camera phụ</button>
       </div>
       <div class="viewer-offer" id="viewer-offer" hidden>
         <p id="viewer-offer-text"></p>

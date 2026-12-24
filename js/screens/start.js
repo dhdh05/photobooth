@@ -3,6 +3,8 @@
 import { unlockAudio } from "/photobooth/shared/js/beep.js";
 import { showScreen, waitForClick } from "/photobooth/shared/js/screens.js";
 import { openCamera } from "/photobooth/shared/js/media/camera.js";
+import { openExtrasPanel } from "/photobooth/shared/js/extras/panel.js";
+import { localExtrasStore } from "/photobooth/shared/js/extras/store.js";
 
 const MANUAL = 0; // chụp tay: không đếm ngược, bấm nút Chụp cho từng tấm
 const COUNTDOWN_CHOICES = [MANUAL, 5, 8, 10];
@@ -15,6 +17,7 @@ export async function runStart(config) {
     document.getElementById("start-subtitle").textContent = config.branding.subtitle;
   }
   document.getElementById("remote-view-link").hidden = !config?.remote_view; // bản cài lên điện thoại: xem cam máy khác
+  document.getElementById("guest-extras").onclick = () => openExtrasPanel(localExtrasStore, "guest");
   const countdown = renderCountdownPicker(config);
   const buttons = [...document.querySelectorAll("[data-screen='start'] [data-facing]")];
   const error = document.getElementById("start-error");

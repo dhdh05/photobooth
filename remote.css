@@ -76,3 +76,10 @@
 }
 .edit-timer[hidden] { display: none; }
 .edit-timer.ending { background: var(--accent); }
+
+/* Chụp nhiều góc: hình camera phụ của máy này, nhỏ ở góc màn xem */
+.angle-preview {
+  position: absolute; right: 10px; bottom: 10px; width: 30%; aspect-ratio: 3 / 2; object-fit: cover;
+  border: 3px solid #fff; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); background: #000;
+}
+.angle-preview[hidden] { display: none; }

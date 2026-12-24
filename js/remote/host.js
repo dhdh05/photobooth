@@ -12,8 +12,9 @@ class RemoteHost {
   #code = null;
   #viewers = new Map(); // peerId của máy xem → { conn, call }
   #stream = null;
-  #state = { type: "state", phase: "idle", text: "", mirrored: false, manual: false };
+  #state = { type: "state", phase: "idle", text: "", mirrored: false, manual: false, prompt: null, multiAngle: false };
   #commandHandler = null;
+  #angleHandler = null;
   #listeners = new Set();
 
   get viewerCount() { return this.#viewers.size; }
@@ -49,9 +50,13 @@ class RemoteHost {
     for (const [peerId, viewer] of this.#viewers) this.#callViewer(peerId, viewer);
   }
 
-  /** phase: idle | ready | shooting. mirrored: máy xem có lật hình không. manual: chụp tay (máy xem có nút Chụp). */
-  setState(phase, text = "", { mirrored = this.#state.mirrored, manual = false } = {}) {
-    this.#state = { type: "state", phase, text, mirrored, manual };
+  /**
+   * phase: idle | ready | shooting. mirrored: máy xem có lật hình không.
+   * manual: chụp tay (máy xem có nút Chụp). prompt: đề tạo dáng của tấm đang chụp (nếu bật).
+   * multiAngle: đang bật Chụp nhiều góc (máy xem có nút "Làm camera phụ").
+   */
+  setState(phase, text = "", { mirrored = this.#state.mirrored, manual = false, prompt = null, multiAngle = this.#state.multiAngle } = {}) {
+    this.#state = { type: "state", phase, text, mirrored, manual, prompt, multiAngle };
     this.#broadcast(this.#state);
   }
 
@@ -76,6 +81,15 @@ class RemoteHost {
   }
 
   countdown(value) { this.#broadcast({ type: "countdown", value }); }
+
+  /** Chụp nhiều góc: báo các camera phụ chụp tấm này ngay (cắt theo khung aspect). */
+  requestAngles(shot, aspect) { this.#broadcast({ type: "capture", shot, aspect }); }
+
+  /** Nhận ảnh từ camera phụ: handler(peerId, shot, blob). Chỉ một nơi nghe tại một lúc. */
+  onAngleShot(handler) {
+    this.#angleHandler = handler;
+    return () => { if (this.#angleHandler === handler) this.#angleHandler = null; };
+  }
   flash() { this.#broadcast({ type: "flash" }); }
 
   /** Lệnh từ máy xem ("go", "cancel"). Chỉ một nơi nghe tại một lúc. */
@@ -99,7 +113,12 @@ class RemoteHost {
       this.#notify();
     });
     conn.on("data", (message) => {
-      if (message && typeof message.type === "string") this.#commandHandler?.(message.type);
+      if (!message || typeof message.type !== "string") return;
+      if (message.type === "angle-shot" && message.data) {
+        this.#angleHandler?.(conn.peer, message.shot, new Blob([message.data], { type: "image/jpeg" }));
+      } else {
+        this.#commandHandler?.(message.type);
+      }
     });
     const drop = () => {
       const viewer = this.#viewers.get(conn.peer);

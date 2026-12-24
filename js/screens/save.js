@@ -13,7 +13,7 @@ import { guestApi } from "../guest-api.js";
 import { prepareFiles } from "../file-bundle.js";
 import { saveFiles } from "../share.js";
 
-export async function runSave({ shots, videoBlob, mirrorVideo, sheetBlob, film = "none", timelapse = null }, exitSeconds) {
+export async function runSave({ shots, videoBlob, mirrorVideo, sheetBlob, film = "none", timelapse = null, angles = null }, exitSeconds) {
   const saveButton = document.getElementById("guest-save");
   const printButton = document.getElementById("guest-print");
   const restart = document.getElementById("guest-restart");
@@ -29,7 +29,7 @@ export async function runSave({ shots, videoBlob, mirrorVideo, sheetBlob, film =
     const onProgress = (percent) => {
       if (!ready[selectedFormat()]) status.textContent = `Đang làm video tua nhanh… ${percent}%`;
     };
-    bundles[format] ??= prepareFiles({ shots, videoBlob, mirrorVideo, sheetBlob, format, film, timelapse, onProgress }).then((files) => {
+    bundles[format] ??= prepareFiles({ shots, videoBlob, mirrorVideo, sheetBlob, format, film, timelapse, angles, onProgress }).then((files) => {
       ready[format] = files;
       return files;
     });

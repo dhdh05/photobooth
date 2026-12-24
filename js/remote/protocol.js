@@ -1,14 +1,16 @@
 // Quy ước chung giữa máy làm camera và máy xem: mã phiên, tên peer, các loại tin nhắn.
 //
-// Máy camera → máy xem:  { type: "state", phase, text, mirrored, manual }   phase: "idle" | "ready" | "shooting"
+// Máy camera → máy xem:  { type: "state", phase, text, mirrored, manual, prompt, multiAngle }   phase: "idle" | "ready" | "shooting"
 //                        { type: "countdown", value }               value = 0 là xóa số
 //                        { type: "flash" }
 //                        { type: "shots-begin", batch, count }      bộ ảnh vừa chụp, để máy xem tự làm ảnh riêng
 //                        { type: "shot", batch, index, data }       data: ArrayBuffer JPEG
 //                        { type: "shots-end", batch }
+//                        { type: "capture", shot, aspect }          chụp nhiều góc: camera phụ chụp ngay
 // Máy xem → máy camera:  { type: "go" }       bấm "Bắt đầu chụp" từ xa
 //                        { type: "shutter" }  chụp tay: bấm chụp tấm hiện tại
 //                        { type: "cancel" }   hủy lượt đang chụp
+//                        { type: "angle-shot", shot, data }  ảnh từ camera phụ (ArrayBuffer JPEG)
 
 import { loadScript } from "/photobooth/shared/js/load-script.js";
 

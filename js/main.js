@@ -10,12 +10,14 @@ import { runShooting } from "./screens/shooting.js";
 import { runThanks } from "./screens/thanks.js";
 import { runStart } from "./screens/start.js";
 import { runViewer } from "./remote/viewer.js";
+import { localExtrasStore } from "/photobooth/shared/js/extras/store.js";
 
 async function runOneSession(config, frames) {
   const camera = await runStart(config);
+  const extras = await localExtrasStore.load();
   let result;
   try {
-    result = await runShooting(camera, { ...config, countdown_seconds: camera.countdownSeconds ?? config.countdown_seconds });
+    result = await runShooting(camera, { ...config, countdown_seconds: camera.countdownSeconds ?? config.countdown_seconds }, extras);
   } finally {
     stopCamera(camera.stream);
   }
