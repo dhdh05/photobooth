@@ -83,3 +83,7 @@
   border: 3px solid #fff; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); background: #000;
 }
 .angle-preview[hidden] { display: none; }
+.viewer-help { max-width: min(100%, 640px); font-size: 14px; line-height: 1.5; text-align: left; background: rgba(0,0,0,.04); border-radius: 12px; padding: 10px 14px; }
+.viewer-help[hidden] { display: none; }
+.viewer-help summary { font-weight: 600; cursor: pointer; }
+.viewer-help p { margin: 8px 0 0; }

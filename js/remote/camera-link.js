@@ -19,9 +19,10 @@ const TIMEOUT_NO_PATH = "Đã thấy máy camera nhưng không mở được đ�
 const ICE_FAILED = "Đã thấy máy camera nhưng mọi đường truyền đều thất bại. Xem \"Chi tiết kỹ thuật\" bên dưới.";
 
 export class LinkError extends Error {
-  constructor(message, details = "") {
+  constructor(message, details = "", help = false) {
     super(message);
     this.details = details;
+    this.help = help; // hiện hướng dẫn phát wifi riêng (bản web: lỗi do mạng chặn đường truyền)
   }
 }
 
@@ -51,7 +52,8 @@ export async function connectToCamera(code, { onProgress, onMessage, onStream })
       } else {
         const details = conn?.isLan ? null : await describeConnection(conn?.peerConnection); // đọc trước khi hủy kết nối
         if (details) console.warn("[xem từ xa]", details);
-        reject(new LinkError(message, details));
+        const networkBlocked = !conn?.isLan && [TIMEOUT_NO_ANSWER, TIMEOUT_NO_PATH, ICE_FAILED].includes(message);
+        reject(new LinkError(message, details, networkBlocked));
       }
       peer.destroy();
     };

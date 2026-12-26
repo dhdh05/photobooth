@@ -39,7 +39,7 @@ export async function runViewer(initialCode) {
       form.fail(reason);
       code = null;
     } catch (error) {
-      form.fail(error.message, error.details);
+      form.fail(error.message, error.details, error.help);
       code = null;
     }
   }

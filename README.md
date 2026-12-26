@@ -28,7 +28,13 @@
 2. Bấm **Bắt đầu**, tạo dáng theo đếm ngược.
 3. Chọn ảnh, chọn frame và màu phim, rồi **Lưu ảnh**.
 
-**Dùng điện thoại làm máy ảnh, máy khác để xem:** trên điện thoại làm camera, mở phần xem từ xa để hiện mã QR hoặc mã 6 số. Máy còn lại quét mã hoặc nhập mã. Hai máy nên dùng chung wifi nhà. Wifi quán cà phê thường chặn các máy nói chuyện trực tiếp với nhau, VPN như 1.1.1.1/WARP cũng có thể làm hỏng kết nối.
+**Dùng điện thoại làm máy ảnh, máy khác để xem:** trên điện thoại làm camera, mở phần xem từ xa để hiện mã QR hoặc mã 6 số. Máy còn lại quét mã hoặc nhập mã. Hai máy nên dùng chung wifi nhà. VPN như 1.1.1.1/WARP có thể làm hỏng kết nối, nên tắt đi.
+
+**Ở quán cà phê, khách sạn:** wifi công cộng thường chặn các máy nói chuyện với nhau. Cho một laptop phát wifi riêng rồi cả hai máy cùng vào:
+
+- *Windows:* Cài đặt → Mạng & Internet → Điểm phát sóng di động → Chia sẻ qua **Wi‑Fi** → bật. Laptop vẫn dùng wifi quán để có internet. Nên tắt *Tiết kiệm điện*.
+- *macOS:* Mac không phát lại được wifi đang dùng. Cắm iPhone bằng cáp (hoặc dây mạng) làm nguồn internet, rồi vào Cài đặt hệ thống → Cài đặt chung → Chia sẻ → **Chia sẻ Internet**: chia sẻ từ iPhone USB/Ethernet tới thiết bị dùng **Wi‑Fi**.
+- *Hoặc* một điện thoại thứ ba phát 4G cho cả hai máy (máy làm camera đừng tự phát).
 
 > Mẹo cho iPhone/iPad/Mac: khi bật *Chụp bằng cử chỉ*, nên tắt **Phản ứng** (Trung tâm điều khiển → Hiệu ứng video), nếu không giơ ✌️/👍 sẽ làm bóng bay, pháo hoa hiện lên trong hình.
 

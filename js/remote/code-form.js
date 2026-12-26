@@ -36,7 +36,8 @@ export function createCodeForm() {
     },
     progress(text) { progress.textContent = text; },
     /** Báo lỗi, kèm chi tiết kỹ thuật nếu có. */
-    fail(message, details = "") {
+    fail(message, details = "", help = false) {
+      document.getElementById("viewer-help").hidden = !help; // cách khắc phục khi wifi công cộng chặn kết nối
       progress.textContent = "";
       error.textContent = message;
       diag.textContent = details;
