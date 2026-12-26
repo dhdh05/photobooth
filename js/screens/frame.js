@@ -14,6 +14,7 @@ import { pickFortunes } from "/photobooth/shared/js/extras/occasions.js";
 import { localExtrasStore } from "/photobooth/shared/js/extras/store.js";
 import { showToast } from "/photobooth/shared/js/toast.js";
 import { backgroundChoices, preloadSegmenter, replaceBackground } from "/photobooth/shared/js/vision/background.js";
+import { createPhotoChooser } from "/photobooth/shared/js/photo-chooser.js";
 
 // Ô ảnh trên tờ in chỉ ~520 px: thu nhỏ trước khi áp màu cho nhanh trên điện thoại
 const SLOT_WORK_SIZE = 1200;
@@ -44,6 +45,8 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
   }
   const fortunes = extras.fortune ? remembered.fortunes : [];
   const photos = await Promise.all(picks.map((index) => loadImage(shotUrls[index - 1])));
+  // Frame ít ô hơn số ảnh đã chọn (khổ ngang 1 ảnh lớn…): khách chọn ảnh nào vào khung
+  const chooser = createPhotoChooser(document.getElementById("guest-frame-photos"), picks.map((i) => shotUrls[i - 1]), () => render());
   const groups = groupFrames(frames);
   const decors = new Map();
   const state = { frame: null, sheetBlob: null, request: 0 };
@@ -54,11 +57,13 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     ui.next.disabled = true;
     ui.stage.classList.add("loading");
     try {
-      const [decor, film, sources] = await Promise.all([decorOf(state.frame), filmOf(remembered.film), withBackground(photos)]);
+      const used = chooser.pick(photos);
+      const seeds = chooser.pick(picks);
+      const [decor, film, sources] = await Promise.all([decorOf(state.frame), filmOf(remembered.film), withBackground(used)]);
       if (request !== state.request) return;
       const stamp = remembered.dateStamp ? new Date() : null;
       const filtered = sources.map((photo, i) => (film || stamp
-        ? applyFilm(photo, film, { seed: picks[i], stamp, maxSize: SLOT_WORK_SIZE })
+        ? applyFilm(photo, film, { seed: seeds[i], stamp, maxSize: SLOT_WORK_SIZE })
         : photo));
       const blob = await canvasToJpeg(composeSheet(state.frame, filtered, decor, { fortunes }));
       if (request !== state.request) return;
@@ -92,6 +97,7 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
 
   function chooseFrame(spec) {
     state.frame = spec;
+    chooser.setNeeded(spec.slots.length);
     markActive(ui.list, (el) => el.dataset.name === spec.name);
     render();
   }
@@ -220,6 +226,7 @@ function frameButton(spec, onChoose) {
   button.type = "button";
   button.dataset.name = spec.name;
   button.title = spec.title || spec.name;
+  button.classList.toggle("wide", isLandscape(spec));
   const image = document.createElement("img");
   image.src = framePreviewUrl(spec);
   image.alt = spec.title || spec.name;
@@ -227,6 +234,10 @@ function frameButton(spec, onChoose) {
   button.appendChild(image);
   button.addEventListener("click", () => onChoose(spec));
   return button;
+}
+
+function isLandscape(spec) {
+  return spec.sheet?.[0] > spec.sheet?.[1];
 }
 
 function markActive(container, isActive) {

@@ -1,6 +1,8 @@
 // Gom frame theo nhóm (category) để hiện thành các tab. Nhóm lạ vẫn hiện, tên lấy nguyên từ JSON.
 
 const KNOWN = [
+  { key: "landscape", label: "Khổ ngang" },
+  { key: "tuyen_chon", label: "Tuyển chọn" },
   { key: "christmas", label: "Giáng sinh" },
   { key: "tet", label: "Tết" },
   { key: "vietnam", label: "Việt Nam" },

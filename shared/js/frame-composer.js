@@ -43,7 +43,9 @@ export function composeSheet(spec, photos, decorImage, { fortunes = [] } = {}) {
   ctx.fillStyle = spec.background;
   ctx.fillRect(0, 0, sheetW, sheetH);
   for (let copy = 0; copy < spec.copies; copy += 1) {
-    ctx.drawImage(fortunes.length ? withFortune(strip, fortunes[copy % fortunes.length]) : strip, copy * stripW, 0);
+    // Frame khổ ngang đã có lời chúc vẽ sẵn: chỉ dải dọc mới chèn dải câu chúc
+    const fortune = fortunes.length && strip.height > strip.width ? fortunes[copy % fortunes.length] : null;
+    ctx.drawImage(fortune ? withFortune(strip, fortune) : strip, copy * stripW, 0);
   }
   if (spec.cut_marks && spec.copies > 1) drawCutMarks(ctx, stripW, spec.copies, sheetH);
   return sheet;

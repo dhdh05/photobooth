@@ -55,3 +55,17 @@
 .recap-popup h2 { margin: 0; }
 .recap-popup img { width: 220px; height: 220px; image-rendering: pixelated; }
 .recap-popup video { width: 100%; border-radius: 10px; background: #000; }
+
+/* Hàng chọn ảnh cho frame ít ô (khổ ngang 1 ảnh lớn…) */
+.photo-chooser { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.photo-chooser[hidden] { display: none; }
+.photo-chooser .pc-label { font-weight: 700; }
+.photo-chooser .pc-list { display: flex; gap: 8px; }
+.photo-chooser button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; opacity: 0.6; }
+.photo-chooser button.active { border-color: var(--accent, #b3201b); opacity: 1; }
+.photo-chooser img { display: block; width: 72px; aspect-ratio: 3 / 2; object-fit: cover; }
+.photo-chooser .pc-badge:empty { display: none; }
+.photo-chooser .pc-badge {
+  position: absolute; top: 3px; left: 3px; min-width: 20px; height: 20px; border-radius: 999px;
+  background: var(--accent, #b3201b); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center;
+}

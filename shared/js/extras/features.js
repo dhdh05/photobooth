@@ -6,6 +6,7 @@ export const FEATURES = [
   { key: "pose_prompts", label: "Đề tạo dáng", hint: "Mỗi tấm hiện một đề tạo dáng ngẫu nhiên theo dịp", where: ["kiosk", "guest"] },
   { key: "fortune", label: "Câu chúc / quẻ trên ảnh", hint: "In một câu chúc ngẫu nhiên ở chân mỗi dải ảnh", where: ["kiosk", "guest"] },
   { key: "slideshow", label: "Trình chiếu trên TV", hint: "Mở trang /slideshow/ trên TV: ảnh mới tự hiện lên", where: ["kiosk"] },
+  { key: "mosaic", label: "Tranh khảm cả buổi", hint: "Mở trang /mosaic/ trên TV: bức tranh lớn ghép từ ảnh khách, lớn dần mỗi lượt", where: ["kiosk"] },
   { key: "gesture", label: "Chụp bằng cử chỉ", hint: "Giơ tay chữ V hoặc ngón cái để chụp từng tấm", where: ["kiosk", "guest"] },
   { key: "face_stickers", label: "Sticker theo khuôn mặt", hint: "Nón lá, kính, râu… tự bám theo mặt", where: ["guest"] },
   { key: "multi_angle", label: "Chụp nhiều góc", hint: "Máy đang xem làm camera phụ, cùng chụp một lúc, ra video xoay quanh khoảnh khắc", where: ["guest"] },
