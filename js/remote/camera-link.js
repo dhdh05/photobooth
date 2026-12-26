@@ -15,6 +15,9 @@ const PEER_ERRORS = {
 };
 const TIMEOUT_NO_ANSWER = "Chờ quá lâu mà không nối được. Kiểm tra: máy camera đang mở trang và đã bấm \"Cho máy khác xem\", "
   + "màn hình máy camera không bị khóa, và hai máy đều có internet.";
+const TIMEOUT_NO_SIGNAL = "Máy này không liên lạc được máy chủ ghép nối nên chưa tìm được máy camera. "
+  + "Kiểm tra máy này có vào được internet không (thử mở một trang web bất kỳ). Đang dùng wifi do laptop/điện thoại khác phát "
+  + "thì kiểm tra máy phát còn internet.";
 const TIMEOUT_NO_PATH = "Đã thấy máy camera nhưng không mở được đường truyền hình. Xem \"Chi tiết kỹ thuật\" bên dưới để biết kẹt ở đâu.";
 const ICE_FAILED = "Đã thấy máy camera nhưng mọi đường truyền đều thất bại. Xem \"Chi tiết kỹ thuật\" bên dưới.";
 
@@ -73,6 +76,7 @@ async function connectWith(Peer, code, { onProgress, onMessage, onStream }) {
 
   const opened = new Promise((resolve, reject) => {
     let phase = "connecting"; // connecting → open → closed
+    let signalOpen = false; // đã nối được máy chủ ghép nối chưa
     const fail = async (message) => {
       if (phase === "closed") return;
       const wasOpen = phase === "open";
@@ -81,14 +85,17 @@ async function connectWith(Peer, code, { onProgress, onMessage, onStream }) {
       if (wasOpen) {
         reportClosed(message); // đã nối rồi mới rớt
       } else {
-        const details = conn?.isLan ? null : await describeConnection(conn?.peerConnection); // đọc trước khi hủy kết nối
+        const details = conn?.isLan ? null
+          : !signalOpen ? await probeSignal(peer)
+            : await describeConnection(conn?.peerConnection); // đọc trước khi hủy kết nối
         if (details) console.warn("[xem từ xa]", details);
         const networkBlocked = !conn?.isLan && [TIMEOUT_NO_ANSWER, TIMEOUT_NO_PATH, ICE_FAILED].includes(message);
         reject(new LinkError(message, details, networkBlocked));
       }
       peer.destroy();
     };
-    const timer = setTimeout(() => fail(conn?.peerConnection?.remoteDescription ? TIMEOUT_NO_PATH : TIMEOUT_NO_ANSWER),
+    const timer = setTimeout(() => fail(!signalOpen ? TIMEOUT_NO_SIGNAL
+      : conn?.peerConnection?.remoteDescription ? TIMEOUT_NO_PATH : TIMEOUT_NO_ANSWER),
       CONNECT_TIMEOUT_MS);
 
     peer.on("error", (error) => fail(PEER_ERRORS[error.type] ?? (error.message || "Mất kết nối")));
@@ -97,6 +104,7 @@ async function connectWith(Peer, code, { onProgress, onMessage, onStream }) {
       call.on("stream", onStream);
     });
     peer.on("open", () => {
+      signalOpen = true;
       onProgress("Đang tìm máy camera…");
       conn = peer.connect(peerIdFor(code), { reliable: true });
       watchIce(conn.peerConnection, onProgress, () => fail(ICE_FAILED));
@@ -113,6 +121,22 @@ async function connectWith(Peer, code, { onProgress, onMessage, onStream }) {
 
   await opened;
   return { send: (message) => conn.open && conn.send(message), closed };
+}
+
+/** Không nối được máy chủ ghép nối: thử gọi thẳng máy chủ để biết bị chặn hay chỉ chậm. */
+async function probeSignal(peer) {
+  const socket = peer?.socket?._socket;
+  const states = ["đang mở", "đã mở", "đang đóng", "đã đóng"];
+  const lines = [`Máy chủ ghép nối (PeerJS): ${socket ? `kết nối ${states[socket.readyState] ?? "?"}` : "chưa mở kết nối"}`];
+  const started = performance.now();
+  try {
+    const response = await fetch(`https://0.peerjs.com/peerjs/id?ts=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    lines.push(`Gọi thử máy chủ: trả lời ${response.status} sau ${((performance.now() - started) / 1000).toFixed(1)}s`);
+  } catch (error) {
+    lines.push(`Gọi thử máy chủ: không được (${error.name === "TimeoutError" ? "quá 8 giây không trả lời" : error.message})`);
+  }
+  lines.push(`Trình duyệt: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 120)}`);
+  return lines.join("\n");
 }
 
 function watchIce(pc, onProgress, onFailed) {
