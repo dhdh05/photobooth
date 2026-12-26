@@ -54,6 +54,9 @@ export function visionTask(kind) {
           baseOptions, runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false,
         });
       };
+      // Tách nền chạy CPU: mặt nạ GPU phải đọc lại qua WebGL, nhiều máy (Chrome trên Windows, Safari)
+      // báo lỗi "reading 'activeTexture'". Mô hình selfie rất nhẹ, ảnh tĩnh nên CPU vẫn nhanh.
+      if (kind === "segment") return make("CPU");
       try {
         return await make("GPU");
       } catch {
