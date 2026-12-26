@@ -90,3 +90,8 @@
 .viewer-help[hidden] { display: none; }
 .viewer-help summary { font-weight: 600; cursor: pointer; }
 .viewer-help p { margin: 8px 0 0; }
+.vpn-warning { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.vpn-warning h2 { text-align: center; margin: 0; }
+.vpn-warning p { margin: 0; line-height: 1.5; }
+.vpn-warning .vpn-note { font-size: 14px; color: var(--ink-soft); }
+.vpn-warning .btn { align-self: center; margin-top: 6px; }

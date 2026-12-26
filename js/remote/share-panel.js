@@ -4,6 +4,7 @@ import { showToast } from "/photobooth/shared/js/toast.js";
 import { viewerUrl } from "./protocol.js";
 import { remoteHost } from "./host.js";
 import { renderQr } from "./qr.js";
+import { warnIfVpn } from "./vpn-check.js";
 
 let wired = false;
 
@@ -34,6 +35,7 @@ export function setupSharePanel(enabled) {
       await renderQr(document.getElementById("remote-qr"), viewerUrl(code));
       showCount(remoteHost.viewerCount);
       panel.hidden = false;
+      warnIfVpn(); // chạy ngầm: máy này bật VPN/app proxy thì nhắc tắt tạm
     } catch (error) {
       showToast(error.message, 5000);
     } finally {

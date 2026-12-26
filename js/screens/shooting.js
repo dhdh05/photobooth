@@ -70,6 +70,7 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
   const stopWatching = watchOrientation(video, document.getElementById("guest-rotate-hint"), config.capture_aspect);
   video.srcObject = stream;
   video.classList.toggle("mirrored", mirrored);
+  const stopKeepPlaying = keepPlaying(video);
   showScreen("shooting");
   status.textContent = `Sẵn sàng chụp ${config.shots} tấm`;
 
@@ -128,6 +129,7 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
     stopHold();
     releaseWakeLock();
     stopWatching();
+    stopKeepPlaying();
   }
 
   remoteHost.offerShots(shots); // máy đang xem nhận bộ ảnh để tự làm ảnh riêng (chạy nền)
@@ -139,6 +141,25 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
   ]);
   stopAngles();
   return { shots, videoBlob, mirrorVideo: mirrorOutput, timelapse, angles: angleShots };
+}
+
+/**
+ * Giữ khung live view luôn chạy. Safari trên iPhone hay tự dừng thẻ <video> khi trang mở kết nối WebRTC
+ * (lúc máy khác vào xem) hoặc khi vừa quay lại từ app khác: thấy dừng là cho chạy lại ngay.
+ */
+function keepPlaying(video) {
+  const resume = () => {
+    if (video.srcObject && video.paused) video.play().catch(() => {});
+  };
+  const events = ["pause", "suspend", "stalled", "emptied"];
+  for (const name of events) video.addEventListener(name, resume);
+  document.addEventListener("visibilitychange", resume);
+  const timer = setInterval(resume, 1000); // lưới an toàn: có trình duyệt dừng mà không báo sự kiện
+  return () => {
+    clearInterval(timer);
+    for (const name of events) video.removeEventListener(name, resume);
+    document.removeEventListener("visibilitychange", resume);
+  };
 }
 
 /** Chụp tay: chờ bấm nút Chụp (máy xem bấm từ xa cũng đi qua nút này). */

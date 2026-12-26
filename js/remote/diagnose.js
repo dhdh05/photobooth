@@ -10,12 +10,13 @@ const MAX_PAIRS_SHOWN = 6;
 /** Bắt đầu theo dõi một kết nối: ghi đường máy camera gửi sang, trạng thái theo thời gian, ảnh chụp các cặp. */
 export function recordRemoteCandidates(pc) {
   if (!pc || watched.has(pc)) return;
-  const info = { start: performance.now(), timeline: [], remote: [], publicIps: new Set(), lastPairs: [], timer: null };
+  const info = { start: performance.now(), timeline: [], remote: [], remoteHosts: [], publicIps: new Set(), lastPairs: [], timer: null };
   watched.set(pc, info);
 
   const original = pc.addIceCandidate.bind(pc);
   pc.addIceCandidate = (candidate, ...rest) => {
     const parts = (candidate?.candidate ?? "").split(" ");
+    if (parts.length > 7 && parts[7] === "host") info.remoteHosts.push(parts[4]);
     if (parts.length > 7) {
       info.remote.push(`${parts[7]}/${parts[2].toLowerCase()}/${addressLabel(parts[4])}`);
       if (parts[7] === "srflx" && isIPv4(parts[4])) info.publicIps.add(parts[4]);
@@ -70,6 +71,9 @@ export async function describeConnection(pc) {
       + (same ? "giống nhau (cùng đường ra internet)" : "KHÁC nhau (một máy đang đi đường riêng: VPN/4G/proxy)"));
   }
 
+  const hint = vpnHint(info?.remoteHosts ?? []);
+  if (hint) lines.push(hint);
+
   const now = stats ? readPairs(stats) : [];
   const pairs = now.length ? now : info?.lastPairs ?? [];
   if (!pairs.length) {
@@ -99,6 +103,19 @@ function readPairs(stats) {
     .sort((a, b) => (rank[a.state] ?? 5) - (rank[b.state] ?? 5) || (b.requestsSent ?? 0) - (a.requestsSent ?? 0))
     .map((p) => `${side(p.localCandidateId)} ⇄ ${side(p.remoteCandidateId)}: ${p.state}${p.nominated ? " (đã chọn)" : ""}`
       + `, gửi ${p.requestsSent ?? 0}/nhận ${p.responsesReceived ?? 0}`);
+}
+
+/**
+ * Máy camera chỉ đưa ra địa chỉ của VPN/ứng dụng proxy (không có địa chỉ wifi thật) thì máy xem không thể nối thẳng.
+ * 198.18.0.0/15: dải các app proxy kiểu Shadowrocket/Clash/Surge dùng; 100.64.0.0/10: Tailscale, một số VPN.
+ */
+function vpnHint(hosts) {
+  const ipv4 = hosts.filter(isIPv4);
+  if (!ipv4.length) return "";
+  const vpn = (ip) => /^198\.1[89]\./.test(ip) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip);
+  if (!ipv4.every(vpn)) return "";
+  return "⚠ Máy camera chỉ đưa ra địa chỉ của VPN / ứng dụng proxy (" + [...new Set(ipv4.map(addressLabel))].join(", ")
+    + "), không có địa chỉ wifi thật. Tắt VPN hoặc app proxy (Shadowrocket, Clash, 1.1.1.1…) trên máy camera rồi thử lại.";
 }
 
 /** Nhãn địa chỉ: mạng nội bộ hiện 3 số đầu (192.168.137.x) để biết chung mạng không; IP công cộng che bớt. */
