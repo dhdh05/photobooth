@@ -8,7 +8,7 @@ export const FEATURES = [
   { key: "slideshow", label: "Trình chiếu trên TV", hint: "Mở trang /slideshow/ trên TV: ảnh mới tự hiện lên", where: ["kiosk"] },
   { key: "mosaic", label: "Tranh khảm cả buổi", hint: "Mở trang /mosaic/ trên TV: bức tranh lớn ghép từ ảnh khách, lớn dần mỗi lượt", where: ["kiosk"] },
   { key: "gesture", label: "Chụp bằng cử chỉ", hint: "Giơ tay chữ V hoặc ngón cái để chụp từng tấm", where: ["kiosk", "guest"] },
-  { key: "face_stickers", label: "Sticker theo khuôn mặt", hint: "Nón lá, kính, râu… tự bám theo mặt", where: ["guest"] },
+  { key: "face_stickers", label: "Sticker theo khuôn mặt", hint: "Nón lá, kính, râu… chọn ở bước chọn frame, tự bám theo mặt", where: ["guest"] },
   { key: "multi_angle", label: "Chụp nhiều góc", hint: "Máy đang xem làm camera phụ, cùng chụp một lúc, ra video xoay quanh khoảnh khắc", where: ["guest"] },
   { key: "background", label: "Thay nền", hint: "Chọn nền mới cho ảnh ở bước chọn frame", where: ["guest"] },
 ];

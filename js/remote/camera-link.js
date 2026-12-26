@@ -32,7 +32,7 @@ export class LinkError extends Error {
 export async function connectToCamera(code, { onProgress, onMessage, onStream }) {
   onProgress("Đang tải…");
   const Peer = await loadPeer();
-  onProgress("Đang kết nối máy chủ ghép nối…");
+  onProgress(Peer.prototype.isLan !== undefined ? "Đang nối qua máy photobooth…" : "Đang kết nối máy chủ ghép nối…");
   const peer = new Peer({ debug: 0 });
   let conn = null;
 
@@ -49,7 +49,7 @@ export async function connectToCamera(code, { onProgress, onMessage, onStream })
       if (wasOpen) {
         reportClosed(message); // đã nối rồi mới rớt
       } else {
-        const details = await describeConnection(conn?.peerConnection); // đọc trước khi hủy kết nối
+        const details = conn?.isLan ? null : await describeConnection(conn?.peerConnection); // đọc trước khi hủy kết nối
         if (details) console.warn("[xem từ xa]", details);
         reject(new LinkError(message, details));
       }

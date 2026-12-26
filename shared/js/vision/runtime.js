@@ -38,18 +38,19 @@ async function modelBuffer(model) {
 }
 
 /**
- * Tạo (một lần) một bộ nhận diện. kind: "gesture" | "face" | "segment".
+ * Tạo (một lần) một bộ nhận diện. kind: "gesture" | "face" (video) | "faceImage" (ảnh tĩnh) | "segment".
  * GPU nếu được, hỏng thì chạy CPU.
  */
 export function visionTask(kind) {
   if (!tasks.has(kind)) {
     const promise = (async () => {
       const { vision, fileset } = await library();
-      const modelAssetBuffer = await modelBuffer(MODELS[kind]);
+      const modelAssetBuffer = await modelBuffer(MODELS[kind === "faceImage" ? "face" : kind]);
       const make = (delegate) => {
         const baseOptions = { modelAssetBuffer, delegate };
         if (kind === "gesture") return vision.GestureRecognizer.createFromOptions(fileset, { baseOptions, runningMode: "VIDEO", numHands: 4 });
         if (kind === "face") return vision.FaceLandmarker.createFromOptions(fileset, { baseOptions, runningMode: "VIDEO", numFaces: 6 });
+        if (kind === "faceImage") return vision.FaceLandmarker.createFromOptions(fileset, { baseOptions, runningMode: "IMAGE", numFaces: 6 });
         return vision.ImageSegmenter.createFromOptions(fileset, {
           baseOptions, runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false,
         });

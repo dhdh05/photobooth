@@ -41,7 +41,6 @@
   <section data-screen="shooting" hidden>
     <div class="live-wrap">
       <video id="guest-video" playsinline muted autoplay></video>
-      <canvas class="sticker-overlay" id="guest-sticker-overlay"></canvas>
       <div class="pose-prompt" id="guest-pose-prompt" hidden></div>
       <div class="gesture-hint" id="guest-gesture-hint" hidden>Giơ tay chữ V hoặc ngón cái để chụp</div>
       <div class="countdown" id="guest-countdown"></div>
@@ -53,7 +52,6 @@
       <p class="rotate-hint" id="guest-rotate-hint" hidden>Xoay ngang điện thoại để vào đúng khung ảnh</p>
     </div>
     <p class="status" id="guest-shooting-status"></p>
-    <div class="sticker-picker" id="guest-sticker-picker" role="group" aria-label="Sticker" hidden></div>
     <div class="btn-row">
       <button class="btn" id="guest-go" hidden>Bắt đầu chụp</button>
       <button class="btn shutter" id="guest-shutter" type="button" hidden>Chụp</button>
@@ -102,6 +100,10 @@
       <div class="gf-film" id="guest-bg-row" hidden>
         <div class="gf-film-head"><strong>Nền</strong></div>
         <div class="gf-film-options gf-bg-options" id="guest-bg-options"></div>
+      </div>
+      <div class="gf-film" id="guest-sticker-row" hidden>
+        <div class="gf-film-head"><strong>Sticker</strong><span class="gf-hint">chọn nhiều</span></div>
+        <div class="gf-film-options" id="guest-sticker-options"></div>
       </div>
       <div class="gf-actions">
         <button class="btn secondary" id="guest-frame-back">Chọn lại ảnh</button>

@@ -61,7 +61,4 @@
 .countdown-options button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* Sticker theo khuôn mặt: canvas phủ đúng lên video (cùng object-fit, cùng lật ngang) */
-.sticker-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.sticker-overlay.mirrored { transform: scaleX(-1); }
-.sticker-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.sticker-picker[hidden] { display: none; }
+.gf-hint { font-size: 12px; opacity: .65; margin-left: 8px; }

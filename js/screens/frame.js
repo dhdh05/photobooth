@@ -3,6 +3,7 @@
 // Bấm Tiếp tục: nếu có màu phim/ngày tháng thì áp luôn cho 9 ảnh lẻ.
 // Bật "Câu chúc" trong Tính năng thêm: mỗi bản dải có một câu chúc, giữ nguyên trong cả lượt.
 // Bật "Thay nền": thêm hàng Nền; chọn nền là thay cho cả ảnh ghép lẫn 9 ảnh lẻ.
+// Bật "Sticker theo khuôn mặt": thêm hàng Sticker, vẽ lên ảnh đã chụp (sau khi thay nền), không chạy lúc chụp.
 // Trả về "back" hoặc { sheetBlob, shots (Blob[] đã áp màu, hoặc null nếu giữ nguyên), film }.
 
 import { applyFilm, loadFilm } from "/photobooth/shared/js/film/apply-film.js";
@@ -14,13 +15,16 @@ import { pickFortunes } from "/photobooth/shared/js/extras/occasions.js";
 import { localExtrasStore } from "/photobooth/shared/js/extras/store.js";
 import { showToast } from "/photobooth/shared/js/toast.js";
 import { backgroundChoices, preloadSegmenter, replaceBackground } from "/photobooth/shared/js/vision/background.js";
+import { applyStickers, preloadFaces } from "/photobooth/shared/js/vision/face-stickers.js";
+import { createStickerPicker } from "/photobooth/shared/js/vision/sticker-picker.js";
 import { createPhotoChooser } from "/photobooth/shared/js/photo-chooser.js";
 
 // Ô ảnh trên tờ in chỉ ~520 px: thu nhỏ trước khi áp màu cho nhanh trên điện thoại
 const SLOT_WORK_SIZE = 1200;
 const MAX_COPIES = 4;
 const NO_BACKGROUND = "none";
-const remembered = { key: null, film: "none", dateStamp: false, fortunes: null, background: NO_BACKGROUND };
+const FRESH = { film: "none", dateStamp: false, fortunes: null, background: NO_BACKGROUND, stickers: [] };
+const remembered = { key: null, ...FRESH };
 
 export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessionKey = null) {
   const ui = {
@@ -34,9 +38,11 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     back: document.getElementById("guest-frame-back"),
     bgRow: document.getElementById("guest-bg-row"),
     bgs: document.getElementById("guest-bg-options"),
+    stickerRow: document.getElementById("guest-sticker-row"),
+    stickers: document.getElementById("guest-sticker-options"),
   };
   if (remembered.key !== sessionKey) {
-    Object.assign(remembered, { key: sessionKey, film: "none", dateStamp: false, fortunes: null, background: NO_BACKGROUND });
+    Object.assign(remembered, { key: sessionKey, ...FRESH, stickers: [] });
   }
   const extras = await localExtrasStore.load();
   if (extras.fortune) {
@@ -59,7 +65,7 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     try {
       const used = chooser.pick(photos);
       const seeds = chooser.pick(picks);
-      const [decor, film, sources] = await Promise.all([decorOf(state.frame), filmOf(remembered.film), withBackground(used)]);
+      const [decor, film, sources] = await Promise.all([decorOf(state.frame), filmOf(remembered.film), withEffects(used)]);
       if (request !== state.request) return;
       const stamp = remembered.dateStamp ? new Date() : null;
       const filtered = sources.map((photo, i) => (film || stamp
@@ -76,17 +82,33 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     }
   }
 
-  /** Ảnh đã thay nền (nếu có chọn nền); lỗi thì báo và quay về nền gốc. */
-  async function withBackground(images) {
-    if (remembered.background === NO_BACKGROUND) return images;
-    try {
-      return await Promise.all(images.map((image) => replaceBackground(image, remembered.background)));
-    } catch (error) {
-      showToast(error.message, 5000);
-      remembered.background = NO_BACKGROUND;
-      markActive(ui.bgs, (el) => el.dataset.key === NO_BACKGROUND);
-      return images;
+  /** Ảnh đã thay nền rồi vẽ sticker (nếu có chọn); lỗi phần nào thì báo và bỏ phần đó. */
+  async function withEffects(images) {
+    let result = images;
+    if (remembered.background !== NO_BACKGROUND) {
+      try {
+        result = await Promise.all(images.map((image) => replaceBackground(image, remembered.background)));
+      } catch (error) {
+        showToast(error.message, 5000);
+        remembered.background = NO_BACKGROUND;
+        markActive(ui.bgs, (el) => el.dataset.key === NO_BACKGROUND);
+      }
     }
+    if (remembered.stickers.length) {
+      try {
+        result = await Promise.all(images.map((image, i) => applyStickers(image, remembered.stickers, result[i])));
+      } catch (error) {
+        showToast(`Không vẽ được sticker (${error.message})`, 5000);
+        remembered.stickers = [];
+        createStickerPicker(ui.stickers, [], onStickers);
+      }
+    }
+    return result;
+  }
+
+  function onStickers(keys) {
+    remembered.stickers = keys;
+    render();
   }
 
   function decorOf(spec) {
@@ -116,6 +138,11 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
     preloadSegmenter().catch(() => {}); // tải sẵn mô hình trong lúc khách xem frame
     await wireBackgrounds(ui, render);
   }
+  ui.stickerRow.hidden = !extras.face_stickers;
+  if (extras.face_stickers) {
+    preloadFaces().catch(() => {});
+    createStickerPicker(ui.stickers, remembered.stickers, onStickers);
+  }
   ui.preview.removeAttribute("src");
   showScreen("frame");
   if (groups.length) {
@@ -138,7 +165,8 @@ export async function runFrame(shotUrls, picks, frames, filmPresets = [], sessio
 /** Áp nền/màu phim/ngày tháng cho cả 9 ảnh lẻ (bản đầy đủ), hiện tiến độ trên nút. */
 async function finishShots(shotUrls, button) {
   const background = remembered.background !== NO_BACKGROUND;
-  if (remembered.film === "none" && !remembered.dateStamp && !background) return null;
+  const stickers = remembered.stickers;
+  if (remembered.film === "none" && !remembered.dateStamp && !background && !stickers.length) return null;
   const film = await filmOf(remembered.film);
   const stamp = remembered.dateStamp ? new Date() : null;
   const label = button.textContent;
@@ -148,8 +176,10 @@ async function finishShots(shotUrls, button) {
     for (const [i, url] of shotUrls.entries()) {
       button.textContent = `Đang hoàn thiện ảnh ${i + 1}/${shotUrls.length}…`;
       await new Promise((resolve) => setTimeout(resolve, 0)); // cho màn hình kịp vẽ lại chữ trên nút
-      let image = await loadImage(url);
-      if (background) image = await replaceBackground(image, remembered.background).catch(() => image);
+      const original = await loadImage(url);
+      let image = original;
+      if (background) image = await replaceBackground(original, remembered.background).catch(() => original);
+      if (stickers.length) image = await applyStickers(original, stickers, image).catch(() => image);
       blobs.push(await canvasToJpeg(film || stamp ? applyFilm(image, film, { seed: i + 1, stamp }) : image));
     }
     return blobs;

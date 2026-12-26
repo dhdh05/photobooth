@@ -22,8 +22,6 @@ import { createAngleCollector } from "../remote/angle-collector.js";
 import { createPosePrompter } from "/photobooth/shared/js/extras/pose-prompt.js";
 import { preloadGesture } from "/photobooth/shared/js/vision/gesture.js";
 import { waitGestureOrButton } from "/photobooth/shared/js/vision/gesture-trigger.js";
-import { burnStickers, startStickerOverlay } from "/photobooth/shared/js/vision/face-stickers.js";
-import { createStickerPicker } from "/photobooth/shared/js/vision/sticker-picker.js";
 
 const BEEP_FROM_SECOND = 3;
 const CANCEL_HOLD_MS = 1500;
@@ -72,7 +70,6 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
   const stopWatching = watchOrientation(video, document.getElementById("guest-rotate-hint"), config.capture_aspect);
   video.srcObject = stream;
   video.classList.toggle("mirrored", mirrored);
-  const stickers = startStickers(extras, video, mirrored);
   showScreen("shooting");
   status.textContent = `Sẵn sàng chụp ${config.shots} tấm`;
 
@@ -89,7 +86,6 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
   await waitForClick(go);
   go.hidden = true;
   hideSharePanel();
-  stickers.lockChoice();
 
   const stopHold = holdToConfirm(cancel, CANCEL_HOLD_MS, () => aborter.abort());
   cancel.hidden = false;
@@ -110,7 +106,7 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
       if (multiAngle) remoteHost.requestAngles(shot, config.capture_aspect); // camera phụ chụp cùng lúc
       remoteHost.flash();
       flash();
-      const frame = await grabFrame(video, { aspect: config.capture_aspect, mirror: mirrorOutput, decorate: stickers.decorate });
+      const frame = await grabFrame(video, { aspect: config.capture_aspect, mirror: mirrorOutput });
       if (aborter.signal.aborted) throw abortError(); // hủy đúng lúc đang chụp: bỏ luôn tấm này
       shots.push(frame);
     }
@@ -122,7 +118,6 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
     showToast("Đã hủy lượt chụp");
     return { cancelled: true };
   } finally {
-    stickers.stop();
     prompter.hide();
     shutter.hidden = true;
     cancel.hidden = true;
@@ -144,24 +139,6 @@ export async function runShooting({ stream, mirrored }, config, extras = null) {
   ]);
   stopAngles();
   return { shots, videoBlob, mirrorVideo: mirrorOutput, timelapse, angles: angleShots };
-}
-
-/** Sticker theo khuôn mặt (khi bật): hàng chọn sticker trước khi chụp, vẽ lên live view và lên ảnh. */
-function startStickers(extras, video, mirrored) {
-  const off = { decorate: null, lockChoice() {}, stop() {} };
-  if (!extras?.face_stickers) return off;
-  const overlay = document.getElementById("guest-sticker-overlay");
-  overlay.classList.toggle("mirrored", mirrored);
-  const picker = createStickerPicker(document.getElementById("guest-sticker-picker"));
-  const stopOverlay = startStickerOverlay(video, overlay, picker.keys);
-  return {
-    decorate: (canvas) => burnStickers(canvas, picker.keys()),
-    lockChoice: () => picker.hide(), // đang chụp: cất hàng chọn cho gọn
-    stop() {
-      stopOverlay();
-      picker.hide();
-    },
-  };
 }
 
 /** Chụp tay: chờ bấm nút Chụp (máy xem bấm từ xa cũng đi qua nút này). */

@@ -12,6 +12,7 @@
 //                        { type: "cancel" }   hủy lượt đang chụp
 //                        { type: "angle-shot", shot, data }  ảnh từ camera phụ (ArrayBuffer JPEG)
 
+import { getJSON } from "/photobooth/shared/js/api.js";
 import { loadScript } from "/photobooth/shared/js/load-script.js";
 
 const PEER_PREFIX = "dhdh-photobooth-";
@@ -38,8 +39,14 @@ export function viewerUrl(code) {
   return url.href;
 }
 
-/** Thư viện PeerJS (WebRTC + máy chủ ghép nối công cộng). */
+/**
+ * Lớp "Peer" để hai máy nói chuyện:
+ * - bản chạy trên laptop (remote_transport "lan"): qua chính máy chủ photobooth, không đi ra ngoài mạng nhà;
+ * - bản web tĩnh (GitHub Pages, "peerjs"): PeerJS + WebRTC.
+ */
 export async function loadPeer() {
+  const config = await getJSON("/photobooth/data/config.json").catch(() => ({}));
+  if (config.remote_transport === "lan") return (await import("./lan-peer.js")).LanPeer;
   await loadScript("/photobooth/vendor/peerjs.min.js");
   return window.peerjs.Peer;
 }
