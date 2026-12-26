@@ -30,9 +30,40 @@ export class LinkError extends Error {
  * @param {{ onProgress(text), onMessage(message), onStream(stream) }} handlers
  * @returns {Promise<{ send(message), closed: Promise<string> }>} closed trả lý do khi phòng bị đóng
  */
-export async function connectToCamera(code, { onProgress, onMessage, onStream }) {
+export async function connectToCamera(code, { onProgress, onMessage, onStream, local = false }) {
   onProgress("Đang tải…");
   const Peer = await loadPeer();
+  // Không có quyền camera, trình duyệt chỉ đưa ra đường mạng mặc định (ra internet) và ẩn địa chỉ nội bộ.
+  // Máy đang phát wifi cho máy camera (laptop bật hotspot…) thì đường tới máy camera lại là mạng nội bộ đó,
+  // nên phải bật camera trong lúc nối để trình duyệt dùng mọi đường. Nối xong là tắt ngay.
+  // (Quyền đã cấp thì vẫn giữ cho các lần nối sau của trang; chỉ cần camera bật tới khi hình đầu tiên về.)
+  const unlock = local && !Peer.prototype.isLan ? await unlockLocalNetwork(onProgress) : null;
+  const release = () => unlock?.getTracks().forEach((track) => track.stop());
+  const safety = unlock ? setTimeout(release, 30000) : null; // không có hình về thì cũng tắt sau 30 giây
+  const firstStream = (stream) => {
+    clearTimeout(safety);
+    setTimeout(release, 1000);
+    onStream(stream);
+  };
+  try {
+    return await connectWith(Peer, code, { onProgress, onMessage, onStream: unlock ? firstStream : onStream });
+  } catch (error) {
+    clearTimeout(safety);
+    release();
+    throw error;
+  }
+}
+
+async function unlockLocalNetwork(onProgress) {
+  onProgress("Đang xin quyền camera để dùng mạng nội bộ…");
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  } catch {
+    throw new LinkError("Chưa được cấp quyền camera nên không dùng được mạng nội bộ. Cho phép camera cho trang này rồi thử lại.");
+  }
+}
+
+async function connectWith(Peer, code, { onProgress, onMessage, onStream }) {
   onProgress(Peer.prototype.isLan !== undefined ? "Đang nối qua máy photobooth…" : "Đang kết nối máy chủ ghép nối…");
   const peer = new Peer({ debug: 0 });
   let conn = null;

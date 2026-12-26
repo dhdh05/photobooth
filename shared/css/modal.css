@@ -46,3 +46,9 @@
 
 /* Tiêu đề không chui xuống dưới nút đóng */
 .modal h2 { padding: 0 48px; }
+
+/* Điện thoại hẹp: bớt lề để nội dung có chỗ */
+@media (max-width: 480px) {
+  .modal-backdrop { padding: 12px; }
+  .modal { padding: 44px 16px 18px; border-radius: 20px; }
+}

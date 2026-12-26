@@ -24,9 +24,10 @@ export async function runViewer(initialCode) {
   let code = isValidCode(initialCode ?? "") ? initialCode : null;
   for (;;) {
     code ??= await form.ask();
+    const local = form.wantsLocal();
     form.busy(code);
     try {
-      const link = await connectToCamera(code, { onProgress: form.progress, onMessage, onStream: live.setStream });
+      const link = await connectToCamera(code, { onProgress: form.progress, onMessage, onStream: live.setStream, local });
       history.replaceState(null, "", `?view=${code}`); // tải lại trang (hết giờ tự làm ảnh) thì vào lại đúng phòng
       form.hide();
       live.show(link.send);

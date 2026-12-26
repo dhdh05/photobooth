@@ -1,6 +1,7 @@
 /* Bảng Tính năng thêm, đề tạo dáng trên màn chụp. */
 
-.extras-panel { display: flex; flex-direction: column; gap: 10px; width: min(88vw, 460px); max-height: 80dvh; overflow-y: auto; text-align: left; }
+/* Rộng theo hộp popup (đã trừ lề), không theo màn hình: trên điện thoại hẹp không tràn ra ngoài */
+.extras-panel { display: flex; flex-direction: column; gap: 10px; width: min(100%, 460px); margin: 0 auto; max-height: 78dvh; overflow-y: auto; text-align: left; }
 .extras-panel h2 { margin: 0; }
 .extras-panel h3 { margin: 6px 0 0; font-size: 15px; }
 .extras-panel .hint { margin: 0; }
@@ -15,7 +16,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.04); cursor: pointer;
 }
-.extras-row span { display: flex; flex-direction: column; gap: 2px; }
+.extras-row span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .extras-row small { color: var(--ink-soft, #7a6a60); }
 .extras-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent, #b3201b); }
 
