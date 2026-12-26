@@ -50,6 +50,10 @@ Thư viện bên thứ ba có trong `vendor/`:
 
 Phông chữ trong frame thuộc giấy phép SIL Open Font License, qua [Fontsource](https://fontsource.org).
 
+## Bản quyền
+
+© 2026 dhdh05. Giữ toàn bộ quyền. Bạn được dùng app cho mục đích cá nhân, nhưng không được sao chép, chỉnh sửa hay phân phối lại mã nguồn và thiết kế khi chưa được đồng ý. Thư viện trong `vendor/` và phông chữ giữ giấy phép gốc của chúng. Xem chi tiết ở [LICENSE](LICENSE).
+
 ---
 
 Làm bởi [@dhdh05](https://github.com/dhdh05) cho những buổi chụp ảnh gia đình dịp Giáng sinh và Tết.

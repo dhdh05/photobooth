@@ -1,0 +1,21 @@
+Copyright (c) 2026 dhdh05. All rights reserved.
+
+Bản quyền © 2026 dhdh05. Giữ toàn bộ quyền.
+
+Mã nguồn, thiết kế frame, màu phim và các tài nguyên khác trong repo này thuộc
+quyền sở hữu của tác giả. Bạn được xem mã nguồn và dùng app tại
+https://dhdh05.github.io/photobooth/ cho mục đích cá nhân. Không được sao chép,
+chỉnh sửa, phân phối lại hoặc dùng cho mục đích thương mại khi chưa có sự đồng ý
+bằng văn bản của tác giả.
+
+The source code, frame designs, film presets and other assets in this repository
+are the property of the author. You may view the source and use the app at
+https://dhdh05.github.io/photobooth/ for personal purposes. You may not copy,
+modify, redistribute or use any of it commercially without the author's prior
+written permission.
+
+Ngoại lệ / Exceptions: thư viện bên thứ ba trong thư mục vendor/ (PeerJS, jsPDF,
+MediaPipe Tasks Vision) và phông chữ dùng trong frame giữ nguyên giấy phép gốc
+của chúng (MIT, Apache-2.0, SIL Open Font License).
+Third-party libraries in vendor/ and the fonts used in frames remain under their
+own original licenses (MIT, Apache-2.0, SIL Open Font License).
